@@ -4,8 +4,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Dict, List
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from opd_lab.env_setup import configure_local_caches
+
+configure_local_caches()
 
 
 RECOMMENDED_MODELS: Dict[str, str] = {
