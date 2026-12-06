@@ -7,7 +7,7 @@ name = "opd-lab"
 version = "0.1.0"
 description = "Unified research testbed for On-Policy Distillation (OPD), MOPD, Open-MOPD, CA-MOPD, OPSD/DAPD, and RLVR on ~4B Qwen models."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10,<3.13"
 dependencies = [
     "numpy>=1.24.0",
     "pyyaml>=6.0",
