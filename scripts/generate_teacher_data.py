@@ -10,6 +10,10 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from opd_lab.env_setup import configure_local_caches
+
+configure_local_caches()
+
 from opd_lab.data.schema import OPDExample, load_jsonl, save_jsonl
 from opd_lab.models.rollout import generate_on_policy_rollouts
 from opd_lab.verifiers.composite import verify_example_response

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPT_DIR}/env.sh"
+
 # ==============================================================================
 # 2x RTX 4090 (24GB) Off-the-Shelf Specialist MOPD Ablation & Insight Runner
 # ==============================================================================

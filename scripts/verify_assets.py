@@ -9,6 +9,10 @@ from typing import Dict, List, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from opd_lab.env_setup import configure_local_caches
+
+configure_local_caches()
+
 from opd_lab.data.converters import (
     convert_dapo_math_record,
     convert_ifeval_record,
