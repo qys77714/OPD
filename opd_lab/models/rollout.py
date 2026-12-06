@@ -55,10 +55,14 @@ def apply_qwen_chat_template(
         kwargs.pop("enable_thinking", None)
         token_ids = tokenizer.apply_chat_template(messages, **kwargs)
 
-    # In newer `transformers`, `apply_chat_template(..., tokenize=True)` may return BatchEncoding
+    # In transformers >= 5.0, `apply_chat_template(..., tokenize=True)` returns BatchEncoding
     if hasattr(token_ids, "input_ids"):
         token_ids = token_ids.input_ids
-    return list(token_ids)
+    elif isinstance(token_ids, dict) and "input_ids" in token_ids:
+        token_ids = token_ids["input_ids"]
+    if token_ids and isinstance(token_ids[0], list):
+        token_ids = token_ids[0]
+    return [int(x) for x in token_ids]
 
 
 def forward_response_logprobs(

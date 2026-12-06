@@ -161,6 +161,10 @@ class OPDExperimentTrainer:
             if Path(cfg.data.eval_path).exists()
             else []
         )
+        if cfg.data.max_eval_samples is not None and len(self.eval_examples) > cfg.data.max_eval_samples:
+            # Keep balanced slice across domains
+            step_stride = max(len(self.eval_examples) // cfg.data.max_eval_samples, 1)
+            self.eval_examples = self.eval_examples[::step_stride][: cfg.data.max_eval_samples]
 
         # Auto-enable canonical recipe flags when named preset is chosen
         algo = self.cfg.algorithm

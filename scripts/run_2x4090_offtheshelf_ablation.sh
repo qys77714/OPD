@@ -25,7 +25,9 @@ if [[ "$MODE" == "smoke" ]]; then
     --override train.log_every=1 \
     --override train.eval_every=5 \
     --override train.probe_disagreement_every=2 \
-    --override data.rollout_prompts_per_step=6
+    --override data.rollout_prompts_per_step=6 \
+    --override data.max_new_tokens=512 \
+    --override data.max_eval_samples=9
   echo ">>> [Smoke Check Passed] Ready for full experiments!"
   exit 0
 fi

@@ -58,27 +58,36 @@ def build_from_hf(
     if_ds = _load_hf_split(str(if_src) if if_src.exists() else "allenai/RLVR-IFeval")
 
     math_items: List[OPDExample] = []
+    seen_math: set[str] = set()
+    target_math = (n_math + eval_per_domain) * 2
     for idx, row in enumerate(math_ds):
         ex = convert_dapo_math_record(dict(row), idx)
-        if ex is not None and ex.ground_truth:
+        if ex is not None and ex.ground_truth and ex.prompt not in seen_math:
+            seen_math.add(ex.prompt)
             math_items.append(ex)
-        if len(math_items) >= (n_math + eval_per_domain) * 2:
+        if len(math_items) >= target_math:
             break
 
     code_items: List[OPDExample] = []
+    seen_code: set[str] = set()
+    target_code = (n_code + eval_per_domain) * 2
     for idx, row in enumerate(code_ds):
         ex = convert_kodcode_record(dict(row), idx)
-        if ex is not None and ex.verifier_spec.get("test_code"):
+        if ex is not None and ex.verifier_spec.get("test_code") and ex.prompt not in seen_code:
+            seen_code.add(ex.prompt)
             code_items.append(ex)
-        if len(code_items) >= (n_code + eval_per_domain) * 2:
+        if len(code_items) >= target_code:
             break
 
     if_items: List[OPDExample] = []
+    seen_if: set[str] = set()
+    target_if = (n_if + eval_per_domain) * 2
     for idx, row in enumerate(if_ds):
         ex = convert_ifeval_record(dict(row), idx)
-        if ex is not None:
+        if ex is not None and ex.prompt not in seen_if:
+            seen_if.add(ex.prompt)
             if_items.append(ex)
-        if len(if_items) >= (n_if + eval_per_domain) * 2:
+        if len(if_items) >= target_if:
             break
 
     rng.shuffle(math_items)

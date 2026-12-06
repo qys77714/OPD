@@ -75,6 +75,7 @@ class DataConfig:
     max_new_tokens: int = 2048
     rollout_prompts_per_step: int = 16
     group_size: int = 4  # Number of rollouts per prompt (G in GRPO / multi-sample OPD)
+    max_eval_samples: Optional[int] = None  # Optional cap on periodic validation samples
 
 
 @dataclass
