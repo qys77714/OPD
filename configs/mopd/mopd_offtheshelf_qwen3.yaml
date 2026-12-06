@@ -1,11 +1,11 @@
 # 2x RTX 4090 (24GB) High-Throughput Mode: All 3 Specialists Resident on cuda:1!
 # ------------------------------------------------------------------------------
 # GPU 0 (24GB): Student `Qwen/Qwen3-4B` with LoRA (r=64, alpha=128) + chunked lm_head
-# GPU 1 (24GB): All 3 Specialists PERMANENTLY RESIDENT on `cuda:1` (~16.6 GiB total,
-#               leaving ~6.9 GiB headroom, ZERO PCIe CPU-offload swapping!):
-#   - Math Teacher: `Qwen/Qwen3-4B-Thinking-2507` (8bit, ~4.3 GiB)
-#   - Code Teacher: `IIGroup/X-Coder-RL-Qwen3-8B` (4bit NF4, ~5.1 GiB)
-#   - IF Teacher:   `Qwen/Qwen3-4B-Instruct-2507` (bf16, ~7.5 GiB)
+# GPU 1 (24GB): All 3 Specialists PERMANENTLY RESIDENT on `cuda:1` (~15.5 GiB total,
+#               leaving ~8.0 GiB headroom, ZERO MatMul8bitLt cast overhead!):
+#   - Math Teacher: `Qwen/Qwen3-4B-Thinking-2507` (native bf16, ~7.5 GiB — 100% lossless!)
+#   - Code Teacher: `IIGroup/X-Coder-RL-Qwen3-8B` (4bit NF4 bf16-compute, ~5.2 GiB)
+#   - IF Teacher:   `Qwen/Qwen3-4B-Instruct-2507` (4bit NF4 bf16-compute, ~2.8 GiB)
 # ------------------------------------------------------------------------------
 model:
   student_model_name_or_path: "Qwen/Qwen3-4B"
@@ -21,7 +21,6 @@ model:
       model_name_or_path: "Qwen/Qwen3-4B-Thinking-2507"
       backend: "local_hf"
       device: "cuda:1"
-      quantization: "8bit"
       enable_thinking: true
     code:
       model_name_or_path: "IIGroup/X-Coder-RL-Qwen3-8B"
@@ -33,6 +32,7 @@ model:
       model_name_or_path: "Qwen/Qwen3-4B-Instruct-2507"
       backend: "local_hf"
       device: "cuda:1"
+      quantization: "4bit"
       enable_thinking: false
 
 data:
@@ -40,7 +40,8 @@ data:
   eval_path: "data/processed/eval_mixed.jsonl"
   domains: ["math", "code", "if"]
   max_prompt_length: 1024
-  max_new_tokens: 1536
+  max_new_tokens: 2048
+  eval_max_new_tokens: 3072
   rollout_prompts_per_step: 12
   group_size: 1
   max_eval_samples: 60
@@ -64,8 +65,8 @@ train:
   experiment_name: "mopd_2x4090_open_mopd"
   output_dir: "outputs/mopd_2x4090_open_mopd"
   learning_rate: 2.0e-5
-  warmup_steps: 20
-  total_steps: 250
+  warmup_steps: 15
+  total_steps: 200
   micro_batch_size: 2
   log_every: 1
   eval_every: 50

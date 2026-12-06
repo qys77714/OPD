@@ -560,7 +560,7 @@ class OPDExperimentTrainer:
             return {}
 
         by_domain_scores: Dict[str, List[float]] = {d: [] for d in self.sampler.active_domains}
-        eval_bs = max(self.cfg.train.micro_batch_size * 2, 4)
+        eval_bs = max(self.cfg.train.micro_batch_size * 4, 8)
         for start in range(0, len(self.eval_examples), eval_bs):
             sub_prompts = self.eval_examples[start : start + eval_bs]
             rollout = generate_on_policy_rollouts(
@@ -569,10 +569,12 @@ class OPDExperimentTrainer:
                 prompts=sub_prompts,
                 group_size=1,
                 max_prompt_length=self.cfg.data.max_prompt_length,
-                max_new_tokens=self.cfg.data.max_new_tokens,
+                max_new_tokens=self.cfg.data.eval_max_new_tokens,
                 temperature=0.0,
                 top_p=1.0,
                 enable_thinking=self.cfg.model.enable_thinking,
+                gen_micro_batch_size=eval_bs,
+                logprob_micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
             )
             for ex, txt in zip(rollout.examples, rollout.response_texts):
                 sc = verify_example_response(ex, txt)
@@ -622,7 +624,7 @@ class OPDExperimentTrainer:
                     enable_thinking=self.cfg.model.enable_thinking,
                     off_policy_fraction=(1.0 - algo.on_policy_fraction),
                     rng_seed=self.cfg.train.seed + step,
-                    gen_micro_batch_size=max(self.cfg.train.micro_batch_size * 2, 4),
+                    gen_micro_batch_size=max(self.cfg.data.rollout_prompts_per_step, 8),
                     logprob_micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
                 )
 

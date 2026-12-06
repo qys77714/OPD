@@ -74,6 +74,7 @@ class DataConfig:
     )
     max_prompt_length: int = 1024
     max_new_tokens: int = 2048
+    eval_max_new_tokens: int = 3072  # Longer cap during eval so <think> chains finish cleanly
     rollout_prompts_per_step: int = 16
     group_size: int = 4  # Number of rollouts per prompt (G in GRPO / multi-sample OPD)
     max_eval_samples: Optional[int] = None  # Optional cap on periodic validation samples

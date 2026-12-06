@@ -65,9 +65,13 @@ CUDA_VISIBLE_DEVICES=0,1 uv run --extra train --extra eval python scripts/train.
   --override train.output_dir=outputs/exp4_dnca_mopd
 
 echo ">>> [Evaluation] Benchmarking Base vs Vanilla MOPD vs Open-MOPD vs DN/CA-MOPD..."
-CUDA_VISIBLE_DEVICES=0 uv run --extra train --extra eval python scripts/evaluate.py --checkpoints \
-  StudentInit=Qwen/Qwen3-4B \
-  VanillaMOPD=outputs/exp1_vanilla_mopd/checkpoint-final \
-  OpenMOPD_TSB=outputs/exp2_open_mopd_tsb/checkpoint-final \
-  OpenMOPD_Full=outputs/exp3_open_mopd_full/checkpoint-final \
-  DNCA_MOPD=outputs/exp4_dnca_mopd/checkpoint-final
+CUDA_VISIBLE_DEVICES=0 uv run --extra train --extra eval python scripts/evaluate.py \
+  --max-new-tokens 3072 \
+  --max-per-bench 100 \
+  --batch-size 12 \
+  --checkpoints \
+    StudentInit=Qwen/Qwen3-4B \
+    VanillaMOPD=outputs/exp1_vanilla_mopd/checkpoint-final \
+    OpenMOPD_TSB=outputs/exp2_open_mopd_tsb/checkpoint-final \
+    OpenMOPD_Full=outputs/exp3_open_mopd_full/checkpoint-final \
+    DNCA_MOPD=outputs/exp4_dnca_mopd/checkpoint-final

@@ -425,16 +425,19 @@ def generate_on_policy_rollouts(
             g_mb = max(gen_micro_batch_size, 1)
             for start in range(0, bsz, g_mb):
                 end = min(start + g_mb, bsz)
-                sub_gen = student_model.generate(
-                    input_ids=prompt_tensor[start:end],
-                    attention_mask=prompt_attn[start:end],
-                    max_new_tokens=max_new_tokens,
-                    do_sample=(temperature > 1e-4),
-                    temperature=max(temperature, 1e-4),
-                    top_p=top_p,
-                    pad_token_id=pad_id,
-                    eos_token_id=eos_id,
-                )
+                do_samp = temperature > 1e-4
+                gen_kwargs: Dict[str, Any] = {
+                    "input_ids": prompt_tensor[start:end],
+                    "attention_mask": prompt_attn[start:end],
+                    "max_new_tokens": max_new_tokens,
+                    "do_sample": do_samp,
+                    "pad_token_id": pad_id,
+                    "eos_token_id": eos_id,
+                }
+                if do_samp:
+                    gen_kwargs["temperature"] = temperature
+                    gen_kwargs["top_p"] = top_p
+                sub_gen = student_model.generate(**gen_kwargs)
                 sub_resp = sub_gen[:, p_pad:]
                 if sub_resp.shape[1] == 0:
                     sub_resp = torch.full((end - start, 1), eos_id or pad_id, dtype=torch.long, device=device)
