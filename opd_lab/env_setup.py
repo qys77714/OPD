@@ -51,6 +51,7 @@ def configure_local_caches(repo_root: Path | None = None) -> Path:
     os.environ.setdefault("TORCH_HOME", str(cache_base / "torch"))
     os.environ.setdefault("TORCHINDUCTOR_CACHE_DIR", str(cache_base / "torchinductor"))
     os.environ.setdefault("TRITON_CACHE_DIR", str(cache_base / "triton"))
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     os.environ.setdefault("NLTK_DATA", str(cache_base / "nltk_data"))
     os.environ.setdefault("VLLM_CACHE_ROOT", str(cache_base / "vllm"))
     os.environ.setdefault("MPLCONFIGDIR", str(cache_base / "matplotlib"))

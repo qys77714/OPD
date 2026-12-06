@@ -5,7 +5,11 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 import requests
 
 from opd_lab.config import TeacherSpec, resolve_model_path
-from opd_lab.models.rollout import RolloutBatch, apply_qwen_chat_template, forward_response_logprobs
+from opd_lab.models.rollout import (
+    RolloutBatch,
+    apply_qwen_chat_template,
+    forward_response_logprobs_microbatched,
+)
 
 if TYPE_CHECKING:
     import torch
@@ -57,11 +61,18 @@ class MultiTeacherPool:
             if cache_key not in loaded_by_path:
                 is_offload = bool(spec.device and spec.device.startswith("cpu_offload"))
                 target_dev = "cpu" if is_offload else (spec.device or "cuda")
-                m = AutoModelForCausalLM.from_pretrained(
-                    resolved_t_path,
-                    torch_dtype=torch_dtype,
-                    attn_implementation=attn_implementation,
-                )
+                try:
+                    m = AutoModelForCausalLM.from_pretrained(
+                        resolved_t_path,
+                        dtype=torch_dtype,
+                        attn_implementation=attn_implementation,
+                    )
+                except TypeError:
+                    m = AutoModelForCausalLM.from_pretrained(
+                        resolved_t_path,
+                        torch_dtype=torch_dtype,
+                        attn_implementation=attn_implementation,
+                    )
                 m.eval()
                 for p in m.parameters():
                     p.requires_grad_(False)
@@ -108,15 +119,16 @@ class MultiTeacherPool:
         sub_attn = rollout.attention_mask[indices].to(t_dev)
         r_len = rollout.response_ids.shape[1]
 
-        with torch.no_grad():
-            out = forward_response_logprobs(
-                teacher_model,
-                input_ids=sub_ids,
-                attention_mask=sub_attn,
-                response_len=r_len,
-                temperature=spec.temperature,
-                topk=topk,
-            )
+        out = forward_response_logprobs_microbatched(
+            teacher_model,
+            input_ids=sub_ids,
+            attention_mask=sub_attn,
+            response_len=r_len,
+            micro_batch_size=2,
+            temperature=spec.temperature,
+            topk=topk,
+        )
+        del sub_ids, sub_attn
 
         res = {
             "token_logprobs": out["token_logprobs"].to(student_device),
@@ -299,14 +311,14 @@ class MultiTeacherPool:
 
         was_training = ref_or_student_model.training
         ref_or_student_model.eval()
-        with torch.no_grad():
-            out = forward_response_logprobs(
-                ref_or_student_model,
-                input_ids=full_ids,
-                attention_mask=full_attn,
-                response_len=r_len,
-                topk=topk,
-            )
+        out = forward_response_logprobs_microbatched(
+            ref_or_student_model,
+            input_ids=full_ids,
+            attention_mask=full_attn,
+            response_len=r_len,
+            micro_batch_size=2,
+            topk=topk,
+        )
         if was_training:
             ref_or_student_model.train()
 
@@ -322,18 +334,20 @@ class MultiTeacherPool:
     def score_all_teachers_for_disagreement_probe(
         self,
         rollout: RolloutBatch,
+        max_probe_samples: int = 4,
     ) -> Dict[str, "torch.Tensor"]:
         """
-        Evaluates EVERY local_hf teacher on the SAME batch of student rollouts to measure
+        Evaluates EVERY local_hf teacher on a subset of student rollouts to measure
         pairwise token-level disagreement (reproducing Open-MOPD Section 3 diagnostic!).
         """
         student_device = rollout.input_ids.device
-        all_indices = list(range(len(rollout.examples)))
+        probe_n = min(len(rollout.examples), max_probe_samples)
+        probe_indices = list(range(probe_n))
         by_domain: Dict[str, torch.Tensor] = {}
         for domain, spec in self.specs.items():
             if spec.backend == "local_hf" and domain in self.models:
                 sub = self._score_subset_local_hf(
-                    self.models[domain], spec, rollout, all_indices, student_device, topk=None
+                    self.models[domain], spec, rollout, probe_indices, student_device, topk=None
                 )
                 by_domain[domain] = sub["token_logprobs"]
         return by_domain

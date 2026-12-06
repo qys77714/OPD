@@ -17,9 +17,7 @@ from opd_lab.algorithms.core_math import (
 )
 from opd_lab.algorithms.losses import (
     compute_clipped_policy_gradient_loss,
-    compute_logit_distillation_loss,
     compute_off_policy_sft_loss,
-    gather_sampled_token_logprobs,
 )
 from opd_lab.algorithms.schedulers import DomainBudgetTracker
 from opd_lab.config import ExperimentConfig, resolve_model_path
@@ -33,7 +31,9 @@ from opd_lab.diagnostics.probes import (
 from opd_lab.models.rollout import (
     RolloutBatch,
     apply_qwen_chat_template,
+    forward_chunked_logit_distillation_loss,
     forward_response_logprobs,
+    forward_response_logprobs_microbatched,
     generate_on_policy_rollouts,
 )
 from opd_lab.models.teacher_pool import MultiTeacherPool
@@ -82,13 +82,22 @@ class OPDExperimentTrainer:
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
-        self.student = AutoModelForCausalLM.from_pretrained(
-            student_path,
-            torch_dtype=self.torch_dtype,
-            attn_implementation=cfg.model.attn_implementation,
-        )
+        try:
+            self.student = AutoModelForCausalLM.from_pretrained(
+                student_path,
+                dtype=self.torch_dtype,
+                attn_implementation=cfg.model.attn_implementation,
+            )
+        except TypeError:
+            self.student = AutoModelForCausalLM.from_pretrained(
+                student_path,
+                torch_dtype=self.torch_dtype,
+                attn_implementation=cfg.model.attn_implementation,
+            )
         if cfg.model.gradient_checkpointing:
             self.student.gradient_checkpointing_enable()
+            if hasattr(self.student, "enable_input_require_grads"):
+                self.student.enable_input_require_grads()
 
         if cfg.model.use_lora:
             from peft import LoraConfig, get_peft_model
@@ -344,7 +353,8 @@ class OPDExperimentTrainer:
                 probe_dict = self.teacher_pool.score_all_teachers_for_disagreement_probe(rollout)
                 if len(probe_dict) >= 2:
                     probe_np = {k: v.detach().cpu().numpy() for k, v in probe_dict.items()}
-                    step_metrics.update(compute_cross_teacher_disagreement_stats(probe_np, mask_np))
+                    probe_n = next(iter(probe_np.values())).shape[0]
+                    step_metrics.update(compute_cross_teacher_disagreement_stats(probe_np, mask_np[:probe_n]))
 
         elif algo.name in ("opsd", "dapd"):
             assert self.teacher_pool is not None and self.ref_model is not None
@@ -355,26 +365,26 @@ class OPDExperimentTrainer:
             )
             teacher_lp_tensor = priv_out["token_logprobs"]
             if algo.name == "dapd":
-                with torch.no_grad():
-                    uncond_out = forward_response_logprobs(
-                        self.ref_model,
-                        input_ids=rollout.input_ids,
-                        attention_mask=rollout.attention_mask,
-                        response_len=r_len,
-                        temperature=self.cfg.train.temperature,
-                    )
-                    uncond_anchor_lp_np = uncond_out["token_logprobs"].detach().cpu().numpy()
-
-        ref_lp_tensor: Optional[torch.Tensor] = None
-        if algo.kl_anchor_coef > 0.0 and self.ref_model is not None:
-            with torch.no_grad():
-                ref_out = forward_response_logprobs(
+                uncond_out = forward_response_logprobs_microbatched(
                     self.ref_model,
                     input_ids=rollout.input_ids,
                     attention_mask=rollout.attention_mask,
                     response_len=r_len,
+                    micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
+                    temperature=self.cfg.train.temperature,
                 )
-                ref_lp_tensor = ref_out["token_logprobs"].detach()
+                uncond_anchor_lp_np = uncond_out["token_logprobs"].detach().cpu().numpy()
+
+        ref_lp_tensor: Optional[torch.Tensor] = None
+        if algo.kl_anchor_coef > 0.0 and self.ref_model is not None:
+            ref_out = forward_response_logprobs_microbatched(
+                self.ref_model,
+                input_ids=rollout.input_ids,
+                attention_mask=rollout.attention_mask,
+                response_len=r_len,
+                micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
+            )
+            ref_lp_tensor = ref_out["token_logprobs"].detach()
 
         # --- Build Initial Token Advantages (NumPy) ---
         teacher_lp_np = (
@@ -477,20 +487,14 @@ class OPDExperimentTrainer:
             self.optimizer.zero_grad(set_to_none=True)
             for start in range(0, bsz, mb):
                 end = min(start + mb, bsz)
-                fwd = forward_response_logprobs(
-                    self.student,
-                    input_ids=rollout.input_ids[start:end],
-                    attention_mask=rollout.attention_mask[start:end],
-                    response_len=r_len,
-                    temperature=algo.distill_temperature,
-                    return_logits=(algo.name == "opd_logit_kl"),
-                )
-                cur_lp = fwd["token_logprobs"]
-
                 if algo.name == "opd_logit_kl":
                     assert teacher_topk_lp is not None and teacher_topk_idx is not None
-                    loss, l_metrics = compute_logit_distillation_loss(
-                        student_logits=fwd["logits"],
+                    cur_lp = rollout.behavior_logprobs[start:end]
+                    loss, l_metrics = forward_chunked_logit_distillation_loss(
+                        model=self.student,
+                        input_ids=rollout.input_ids[start:end],
+                        attention_mask=rollout.attention_mask[start:end],
+                        response_len=r_len,
                         teacher_topk_logprobs=teacher_topk_lp[start:end],
                         teacher_topk_indices=teacher_topk_idx[start:end],
                         loss_mask=active_mask_tensor[start:end],
@@ -500,6 +504,15 @@ class OPDExperimentTrainer:
                         sample_weights=sample_weights[start:end],
                     )
                 else:
+                    fwd = forward_response_logprobs(
+                        self.student,
+                        input_ids=rollout.input_ids[start:end],
+                        attention_mask=rollout.attention_mask[start:end],
+                        response_len=r_len,
+                        temperature=algo.distill_temperature,
+                    )
+                    cur_lp = fwd["token_logprobs"]
+
                     # Open-MOPD Fix #3: Student Reward Refresh on inner epochs > 0
                     sub_adv = advantages_tensor[start:end]
                     if (
@@ -609,6 +622,8 @@ class OPDExperimentTrainer:
                     enable_thinking=self.cfg.model.enable_thinking,
                     off_policy_fraction=(1.0 - algo.on_policy_fraction),
                     rng_seed=self.cfg.train.seed + step,
+                    gen_micro_batch_size=max(self.cfg.train.micro_batch_size * 2, 4),
+                    logprob_micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
                 )
 
             metrics = self._run_update_on_rollout(rollout, step_idx=step)
