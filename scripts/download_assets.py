@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 from typing import Dict, List
@@ -37,6 +38,35 @@ BENCHMARK_DATASETS: Dict[str, str] = {
 }
 
 
+def load_livecodebench(repo_id: str):
+    """Load release_latest data without executing the legacy dataset script."""
+    from datasets import Dataset, DatasetDict, Features, Value
+    from huggingface_hub import hf_hub_download
+
+    filenames = ["test.jsonl"] + [f"test{i}.jsonl" for i in range(2, 7)]
+    files = [
+        hf_hub_download(repo_id=repo_id, filename=name, repo_type="dataset")
+        for name in filenames
+    ]
+    # Match the schema declared by the repository's original loader.
+    fields = (
+        "question_title", "question_content", "platform", "question_id",
+        "contest_id", "contest_date", "starter_code", "difficulty",
+        "public_test_cases", "private_test_cases", "metadata",
+    )
+    def generate_examples(file_paths):
+        for file_path in file_paths:
+            with open(file_path, encoding="utf-8") as stream:
+                for line in stream:
+                    if line.strip():
+                        yield json.loads(line)
+
+    return DatasetDict({"test": Dataset.from_generator(
+        generate_examples, gen_kwargs={"file_paths": files},
+        features=Features({name: Value("string") for name in fields}),
+    )})
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Download Qwen3-4B models, multi-domain OPD/MOPD datasets, and evaluation benchmarks."
@@ -50,7 +80,7 @@ def main() -> None:
     parser.add_argument(
         "--save-dir",
         type=str,
-        default="downloads",
+        default=str(Path(__file__).resolve().parents[1] / "downloads"),
         help="Root directory where models and datasets will be saved.",
     )
     parser.add_argument(
@@ -74,7 +104,15 @@ def main() -> None:
         os.environ["HF_ENDPOINT"] = "https://hf-mirror.com"
         print("[Info] Using HF_ENDPOINT=https://hf-mirror.com")
 
-    root = Path(args.save_dir)
+    root = Path(args.save_dir).expanduser().resolve()
+    cache_root = root / ".cache" / "huggingface"
+    # Configure before importing either library: both read paths at import time.
+    os.environ["HF_HOME"] = str(cache_root)
+    os.environ["HF_HUB_CACHE"] = str(cache_root / "hub")
+    os.environ["HUGGINGFACE_HUB_CACHE"] = str(cache_root / "hub")
+    os.environ["HF_DATASETS_CACHE"] = str(cache_root / "datasets")
+    os.environ["HF_XET_CACHE"] = str(cache_root / "xet")
+    print(f"[Info] Hugging Face cache: {cache_root}")
     models_to_fetch: List[str] = [
         RECOMMENDED_MODELS["student_base"],
         RECOMMENDED_MODELS["student_hybrid"],
@@ -123,7 +161,7 @@ def main() -> None:
         for alias, repo_id in BENCHMARK_DATASETS.items():
             target = root / "benchmarks" / alias
             print(f"\n>>> Downloading benchmark {repo_id} -> {target} ...")
-            ds = load_dataset(repo_id)
+            ds = load_livecodebench(repo_id) if alias == "livecodebench" else load_dataset(repo_id)
             ds.save_to_disk(str(target))
 
     print("\nAll requested assets downloaded successfully.")
