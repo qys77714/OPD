@@ -1,0 +1,42 @@
+# Single-Teacher Advantage-OPD (Thinking Machines Lab / MiMo Reverse-KL Policy Gradient)
+# Key ablations via `--override`:
+#   - Verify gamma=0 vs gamma>0: `--override algorithm.discount_gamma=0.95`
+#   - Verify TIP token pruning:  `--override algorithm.tip_keep_ratio=0.25`
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: true
+  teachers:
+    default:
+      model_name_or_path: "Qwen/Qwen3-8B"
+      backend: "local_hf"
+      device: "cuda:1"
+      enable_thinking: true
+
+data:
+  train_path: "data/processed/train_math.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math"]
+  max_prompt_length: 1024
+  max_new_tokens: 2048
+  rollout_prompts_per_step: 16
+  group_size: 1
+
+algorithm:
+  name: "opd_pg_reverse_kl"
+  discount_gamma: 0.0
+  tip_keep_ratio: 1.0
+  ppo_clip_eps: 0.20
+  ppo_clip_high: 0.28
+  inner_ppo_epochs: 1
+
+train:
+  experiment_name: "opd_reverse_kl_pg"
+  output_dir: "outputs/opd_reverse_kl_pg"
+  learning_rate: 5.0e-6
+  warmup_steps: 15
+  total_steps: 200
+  micro_batch_size: 4
+  eval_every: 25
+  save_every: 100

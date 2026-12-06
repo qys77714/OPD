@@ -1,0 +1,47 @@
+# DN-MOPD: Domain-Normalized Multi-Teacher On-Policy Distillation
+# Normalizes token-level advantages within each domain by EMA dispersion sigma_d
+# so domains with sharper logits do not hijack AdamW gradient step sizes.
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: true
+  teachers:
+    math:
+      model_name_or_path: "outputs/teachers/teacher_math_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+    code:
+      model_name_or_path: "outputs/teachers/teacher_code_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+    if:
+      model_name_or_path: "outputs/teachers/teacher_if_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+
+data:
+  train_path: "data/processed/train_mixed.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math", "code", "if"]
+  max_prompt_length: 1024
+  max_new_tokens: 2048
+  rollout_prompts_per_step: 18
+  group_size: 1
+
+algorithm:
+  name: "dn_mopd"
+  token_share_balancing: true
+  domain_advantage_norm: true
+  student_reward_refresh: true
+  inner_ppo_epochs: 2
+
+train:
+  experiment_name: "dn_mopd"
+  output_dir: "outputs/dn_mopd"
+  learning_rate: 5.0e-6
+  warmup_steps: 20
+  total_steps: 300
+  micro_batch_size: 6
+  eval_every: 50
+  save_every: 100

@@ -1,0 +1,35 @@
+# Self-Distillation without External Teacher: OPSD vs DAPD (Dual-Anchored Policy Distillation)
+# Switch between standard OPSD and privilege-illusion-safe DAPD:
+#   - Standard OPSD: `--override algorithm.name=opsd`
+#   - DAPD (Default): `algorithm.name=dapd`
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: true
+
+data:
+  train_path: "data/processed/train_math.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math"]
+  max_prompt_length: 1024
+  max_new_tokens: 2048
+  rollout_prompts_per_step: 16
+  group_size: 1
+
+algorithm:
+  name: "dapd"
+  dapd_anchor_alpha: 0.5
+  dapd_leakage_threshold: 2.5
+  ppo_clip_eps: 0.20
+  ppo_clip_high: 0.28
+
+train:
+  experiment_name: "dapd_self_distill"
+  output_dir: "outputs/dapd_self_distill"
+  learning_rate: 3.0e-6
+  warmup_steps: 15
+  total_steps: 200
+  micro_batch_size: 4
+  eval_every: 25
+  save_every: 100

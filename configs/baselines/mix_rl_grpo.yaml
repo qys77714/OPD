@@ -1,0 +1,38 @@
+# Baseline 2: Multi-Domain Mix-RL (Joint GRPO across Math + Code + IF)
+# Tests sparse reward credit assignment bottleneck & cross-domain RL interference.
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: true
+
+data:
+  train_path: "data/processed/train_mixed.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math", "code", "if"]
+  domain_weights:
+    math: 1.0
+    code: 1.0
+    if: 1.0
+  max_prompt_length: 1024
+  max_new_tokens: 2048
+  rollout_prompts_per_step: 8
+  group_size: 4
+
+algorithm:
+  name: "grpo_rlvr"
+  ppo_clip_eps: 0.20
+  ppo_clip_high: 0.28
+  inner_ppo_epochs: 1
+  kl_anchor_coef: 0.01
+
+train:
+  experiment_name: "mix_rl_grpo"
+  output_dir: "outputs/mix_rl_grpo"
+  learning_rate: 2.0e-6
+  warmup_steps: 20
+  total_steps: 300
+  micro_batch_size: 4
+  temperature: 1.0
+  eval_every: 50
+  save_every: 100

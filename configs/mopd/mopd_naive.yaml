@@ -1,0 +1,55 @@
+# Vanilla MOPD (MiMo-V2-Flash / MOPD baseline recipe)
+# Samples prompts 1:1:1 across {math, code, if}.
+# Reproduces Open-MOPD's key diagnosis:
+#   1. Long-CoT math/code consume >85-90% of gradient tokens while concise IF starves.
+#   2. Logs `probe/mean_teacher_disagreement_nats` every 25 steps to verify cross-teacher conflict is low!
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: true
+  teachers:
+    math:
+      model_name_or_path: "outputs/teachers/teacher_math_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+    code:
+      model_name_or_path: "outputs/teachers/teacher_code_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+    if:
+      model_name_or_path: "outputs/teachers/teacher_if_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+
+data:
+  train_path: "data/processed/train_mixed.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math", "code", "if"]
+  domain_weights:
+    math: 1.0
+    code: 1.0
+    if: 1.0
+  max_prompt_length: 1024
+  max_new_tokens: 2048
+  rollout_prompts_per_step: 18
+  group_size: 1
+
+algorithm:
+  name: "mopd_naive"
+  discount_gamma: 0.0
+  inner_ppo_epochs: 2
+  token_share_balancing: false
+  gap_aware_budget: false
+  student_reward_refresh: false
+
+train:
+  experiment_name: "mopd_naive"
+  output_dir: "outputs/mopd_naive"
+  learning_rate: 5.0e-6
+  warmup_steps: 20
+  total_steps: 300
+  micro_batch_size: 6
+  eval_every: 50
+  save_every: 100
+  probe_disagreement_every: 25

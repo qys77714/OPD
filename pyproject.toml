@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opd-lab"
+version = "0.1.0"
+description = "Unified research testbed for On-Policy Distillation (OPD), MOPD, Open-MOPD, CA-MOPD, OPSD/DAPD, and RLVR on ~4B Qwen models."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.24.0",
+    "pyyaml>=6.0",
+    "tqdm>=4.65.0",
+]
+
+[project.optional-dependencies]
+train = [
+    "torch>=2.3.0",
+    "transformers>=4.51.0",
+    "accelerate>=1.0.0",
+    "datasets>=2.20.0",
+    "huggingface_hub>=0.25.0",
+    "peft>=0.13.0",
+    "safetensors>=0.4.3",
+    "wandb>=0.18.0",
+]
+fast = [
+    "vllm>=0.8.0",
+    "deepspeed>=0.15.0",
+    "flash-attn>=2.6.0",
+]
+eval = [
+    "math-verify>=0.5.0",
+    "sympy>=1.12",
+    "langdetect>=1.0.9",
+    "immutabledict>=4.2.0",
+    "nltk>=3.8.1",
+]
+dev = [
+    "pytest>=7.4.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["opd_lab*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

@@ -1,0 +1,64 @@
+# Open-MOPD Full Recipe (Tsinghua AIR & ByteDance Seed, 2026)
+# Enables all 3 orthogonal fixes that lift Headroom Recovery from ~35.6% -> ~83.4%:
+#   1. `token_share_balancing: true`  (equalizes realized gradient token share across long math/code & concise IF)
+#   2. `gap_aware_budget: true`       (dynamically allocates token budget toward lagging domains)
+#   3. `student_reward_refresh: true` (refreshes log pi_student on inner PPO epochs to prevent staleness)
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: true
+  teachers:
+    math:
+      model_name_or_path: "outputs/teachers/teacher_math_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+    code:
+      model_name_or_path: "outputs/teachers/teacher_code_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+    if:
+      model_name_or_path: "outputs/teachers/teacher_if_rl/checkpoint-final"
+      backend: "local_hf"
+      device: "cpu_offload"
+
+data:
+  train_path: "data/processed/train_mixed.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math", "code", "if"]
+  domain_weights:
+    math: 1.0
+    code: 1.0
+    if: 1.0
+  max_prompt_length: 1024
+  max_new_tokens: 2048
+  rollout_prompts_per_step: 18
+  group_size: 1
+
+algorithm:
+  name: "open_mopd"
+  discount_gamma: 0.0
+  inner_ppo_epochs: 2
+  token_share_balancing: true
+  gap_aware_budget: true
+  gap_temperature: 1.0
+  student_reward_refresh: true
+  teacher_reference_scores:
+    math: 0.80
+    code: 0.65
+    if: 0.82
+  base_reference_scores:
+    math: 0.45
+    code: 0.35
+    if: 0.50
+
+train:
+  experiment_name: "open_mopd_full"
+  output_dir: "outputs/open_mopd_full"
+  learning_rate: 5.0e-6
+  warmup_steps: 20
+  total_steps: 300
+  micro_batch_size: 6
+  eval_every: 50
+  save_every: 100
+  probe_disagreement_every: 25

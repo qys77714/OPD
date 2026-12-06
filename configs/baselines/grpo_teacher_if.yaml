@@ -1,0 +1,30 @@
+# Specialist Teacher 3: Concise Instruction-Following RLVR Specialist (RLVR-IFeval)
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: false
+
+data:
+  train_path: "data/processed/train_if.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["if"]
+  max_prompt_length: 1024
+  max_new_tokens: 1024
+  rollout_prompts_per_step: 16
+  group_size: 8
+
+algorithm:
+  name: "grpo_rlvr"
+  ppo_clip_eps: 0.20
+  ppo_clip_high: 0.28
+  kl_anchor_coef: 0.005
+
+train:
+  experiment_name: "teacher_if_rl"
+  output_dir: "outputs/teachers/teacher_if_rl"
+  learning_rate: 2.0e-6
+  total_steps: 300
+  micro_batch_size: 4
+  eval_every: 50
+  save_every: 150

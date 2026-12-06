@@ -1,0 +1,42 @@
+# Direct Token-Distribution OPD (Qwen3 Strong-to-Weak / GKD Generalized JSD + Top-K + TIP)
+# Key ablations via `--override`:
+#   - Forward KL vs Reverse KL vs JSD: `--override algorithm.divergence_mode=forward_kl`
+#   - On/Off-Policy Mixing (GKD lambda): `--override algorithm.on_policy_fraction=0.5`
+#   - TIP Top-25% Token Selection: `--override algorithm.tip_keep_ratio=0.25`
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: true
+  teachers:
+    default:
+      model_name_or_path: "Qwen/Qwen3-8B"
+      backend: "local_hf"
+      device: "cuda:1"
+
+data:
+  train_path: "data/processed/train_math.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math"]
+  max_prompt_length: 1024
+  max_new_tokens: 2048
+  rollout_prompts_per_step: 16
+  group_size: 1
+
+algorithm:
+  name: "opd_logit_kl"
+  divergence_mode: "jsd"
+  jsd_beta: 0.5
+  on_policy_fraction: 1.0
+  topk_logits: 64
+  tip_keep_ratio: 1.0
+
+train:
+  experiment_name: "opd_gkd_jsd_topk64"
+  output_dir: "outputs/opd_gkd_jsd_topk64"
+  learning_rate: 5.0e-6
+  warmup_steps: 15
+  total_steps: 200
+  micro_batch_size: 4
+  eval_every: 25
+  save_every: 100

@@ -1,0 +1,68 @@
+# 4x RTX 4090 (24GB) Fast Mode: Zero-Offload Resident Multi-Teacher MOPD
+# ------------------------------------------------------------------------------
+# When 4 GPUs are available, pin every model to its own dedicated 24GB RTX 4090:
+#   - cuda:0 -> Student `Qwen/Qwen3-4B` (LoRA r=64 or full-param `optimizer_type: adamw_8bit`)
+#   - cuda:1 -> Math Specialist `Qwen/Qwen3-4B-Thinking-2507` (~8.2 GB bf16 resident)
+#   - cuda:2 -> Code Specialist `IIGroup/X-Coder-RL-Qwen3-8B` (~16.4 GB bf16 resident)
+#   - cuda:3 -> IF Specialist   `Qwen/Qwen3-4B-Instruct-2507` (~8.2 GB bf16 resident)
+# Zero CPU-PCIe swapping overhead!
+# ------------------------------------------------------------------------------
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  gradient_checkpointing: true
+  enable_thinking: true
+  use_lora: false
+  teachers:
+    math:
+      model_name_or_path: "Qwen/Qwen3-4B-Thinking-2507"
+      backend: "local_hf"
+      device: "cuda:1"
+      enable_thinking: true
+    code:
+      model_name_or_path: "IIGroup/X-Coder-RL-Qwen3-8B"
+      backend: "local_hf"
+      device: "cuda:2"
+      enable_thinking: true
+    if:
+      model_name_or_path: "Qwen/Qwen3-4B-Instruct-2507"
+      backend: "local_hf"
+      device: "cuda:3"
+      enable_thinking: false
+
+data:
+  train_path: "data/processed/train_mixed.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math", "code", "if"]
+  max_prompt_length: 1024
+  max_new_tokens: 2048
+  rollout_prompts_per_step: 18
+  group_size: 1
+
+algorithm:
+  name: "open_mopd"
+  token_share_balancing: true
+  gap_aware_budget: true
+  student_reward_refresh: true
+  inner_ppo_epochs: 2
+  teacher_reference_scores:
+    math: 0.81
+    code: 0.63
+    if: 0.85
+  base_reference_scores:
+    math: 0.65
+    code: 0.48
+    if: 0.72
+
+train:
+  experiment_name: "mopd_4x4090_open_mopd"
+  output_dir: "outputs/mopd_4x4090_open_mopd"
+  optimizer_type: "adamw_8bit"
+  learning_rate: 5.0e-6
+  warmup_steps: 20
+  total_steps: 300
+  micro_batch_size: 3
+  eval_every: 50
+  save_every: 100
+  probe_disagreement_every: 25

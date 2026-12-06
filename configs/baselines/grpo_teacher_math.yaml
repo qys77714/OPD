@@ -1,0 +1,30 @@
+# Specialist Teacher 1: Math RLVR Specialist (trained via GRPO on DAPO-Math-17k)
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  enable_thinking: true
+
+data:
+  train_path: "data/processed/train_math.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math"]
+  max_prompt_length: 1024
+  max_new_tokens: 3072
+  rollout_prompts_per_step: 8
+  group_size: 8
+
+algorithm:
+  name: "grpo_rlvr"
+  ppo_clip_eps: 0.20
+  ppo_clip_high: 0.28
+  kl_anchor_coef: 0.005
+
+train:
+  experiment_name: "teacher_math_rl"
+  output_dir: "outputs/teachers/teacher_math_rl"
+  learning_rate: 2.0e-6
+  total_steps: 400
+  micro_batch_size: 4
+  eval_every: 50
+  save_every: 200
