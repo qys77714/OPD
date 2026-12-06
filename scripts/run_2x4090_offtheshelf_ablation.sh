@@ -14,7 +14,7 @@ CFG="configs/mopd/mopd_offtheshelf_qwen3.yaml"
 
 if [[ "$MODE" == "smoke" ]]; then
   echo ">>> [Smoke Check] Running 5 steps on 2x 4090 to verify VRAM (<20GB/card), routing & probes..."
-  CUDA_VISIBLE_DEVICES=0,1 python3 scripts/train.py \
+  CUDA_VISIBLE_DEVICES=0,1 uv run --extra train --extra eval python scripts/train.py \
     --config "$CFG" \
     --override train.experiment_name=smoke_check_2x4090 \
     --override train.output_dir=outputs/smoke_check_2x4090 \
@@ -28,7 +28,7 @@ if [[ "$MODE" == "smoke" ]]; then
 fi
 
 echo ">>> [Run 1/4] Vanilla MOPD (1:1:1 prompts, no token-share balance -> exposes IF starvation)..."
-CUDA_VISIBLE_DEVICES=0,1 python3 scripts/train.py \
+CUDA_VISIBLE_DEVICES=0,1 uv run --extra train --extra eval python scripts/train.py \
   --config "$CFG" \
   --override algorithm.name=mopd_naive \
   --override algorithm.token_share_balancing=false \
@@ -38,7 +38,7 @@ CUDA_VISIBLE_DEVICES=0,1 python3 scripts/train.py \
   --override train.output_dir=outputs/exp1_vanilla_mopd
 
 echo ">>> [Run 2/4] Open-MOPD Step 1 (+Token-Share Balancing only)..."
-CUDA_VISIBLE_DEVICES=0,1 python3 scripts/train.py \
+CUDA_VISIBLE_DEVICES=0,1 uv run --extra train --extra eval python scripts/train.py \
   --config "$CFG" \
   --override algorithm.gap_aware_budget=false \
   --override algorithm.student_reward_refresh=false \
@@ -46,13 +46,13 @@ CUDA_VISIBLE_DEVICES=0,1 python3 scripts/train.py \
   --override train.output_dir=outputs/exp2_open_mopd_tsb
 
 echo ">>> [Run 3/4] Open-MOPD Full (+Token-Share + Gap-Aware Budget + Student Reward Refresh)..."
-CUDA_VISIBLE_DEVICES=0,1 python3 scripts/train.py \
+CUDA_VISIBLE_DEVICES=0,1 uv run --extra train --extra eval python scripts/train.py \
   --config "$CFG" \
   --override train.experiment_name=exp3_open_mopd_full \
   --override train.output_dir=outputs/exp3_open_mopd_full
 
 echo ">>> [Run 4/4] DN-MOPD + Capability-Aware Scaling..."
-CUDA_VISIBLE_DEVICES=0,1 python3 scripts/train.py \
+CUDA_VISIBLE_DEVICES=0,1 uv run --extra train --extra eval python scripts/train.py \
   --config "$CFG" \
   --override algorithm.domain_advantage_norm=true \
   --override algorithm.capability_aware_scaling=true \
@@ -60,7 +60,7 @@ CUDA_VISIBLE_DEVICES=0,1 python3 scripts/train.py \
   --override train.output_dir=outputs/exp4_dnca_mopd
 
 echo ">>> [Evaluation] Benchmarking Base vs Vanilla MOPD vs Open-MOPD vs DN/CA-MOPD..."
-CUDA_VISIBLE_DEVICES=0 python3 scripts/evaluate.py --checkpoints \
+CUDA_VISIBLE_DEVICES=0 uv run --extra train --extra eval python scripts/evaluate.py --checkpoints \
   StudentInit=Qwen/Qwen3-4B \
   VanillaMOPD=outputs/exp1_vanilla_mopd/checkpoint-final \
   OpenMOPD_TSB=outputs/exp2_open_mopd_tsb/checkpoint-final \

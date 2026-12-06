@@ -15,7 +15,7 @@ def _require_torch():
     except ImportError as exc:
         raise ImportError(
             "PyTorch is required to run differentiable GPU training losses. "
-            "Install server dependencies via `pip install -r requirements.txt`."
+            "Install server dependencies via `uv sync --extra train --extra eval --extra dev`."
         ) from exc
 
 

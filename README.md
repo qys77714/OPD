@@ -28,29 +28,39 @@
 
 ### Step 1: 安装环境
 ```bash
-pip install -r requirements.txt
-pip install -e .
+# 安装 uv（若尚未安装）
+# curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 创建项目 .venv 并安装训练、评测与测试依赖
+uv sync --extra train --extra eval --extra dev
 ```
+
+依赖统一维护在 `pyproject.toml`，Python 默认使用 3.12。
+首次在可联网环境运行 `uv lock` 生成 `uv.lock` 并将其提交到版本控制；
+之后使用 `uv sync --locked --extra train --extra eval --extra dev` 按锁文件安装。
+所有命令通过 `uv run` 使用项目 `.venv`，无需激活 Conda 环境。
+仅做本地核心测试时，运行 `uv sync --extra dev` 即可。
+`fast` 扩展依赖包含需要 CUDA 编译环境的组件，按需单独安装。
 
 ### Step 2: 下载推荐的 Qwen3-4B 模型、训练数据集与评测 Benchmark
 ```bash
 # 先预览下载清单
-python3 scripts/download_assets.py --dry-run --include-8b-teacher
+uv run --extra train --extra eval python scripts/download_assets.py --dry-run --include-8b-teacher
 
 # 在服务器上正式下载（国内服务器可加 --hf-mirror 自动走 hf-mirror.com）
-python3 scripts/download_assets.py --subset all --include-8b-teacher --hf-mirror
+uv run --extra train --extra eval python scripts/download_assets.py --subset all --include-8b-teacher --hf-mirror
 ```
 
 ### Step 3: 构建统一训练/验证集（支持开源转换 & 合成生成）
 ```bash
 # 方式 A：转换开源黄金组合 DAPO-Math-17k + KodCode-V1 + RLVR-IFeval
-python3 scripts/build_dataset.py --mode hf --n-math 4000 --n-code 4000 --n-if 4000 --eval-per-domain 100
+uv run --extra train --extra eval python scripts/build_dataset.py --mode hf --n-math 4000 --n-code 4000 --n-if 4000 --eval-per-domain 100
 
 # 方式 B：无网络本地快速生成可验证三领域合成数据集（用于冒烟测试或受控长度比实验）
-python3 scripts/build_dataset.py --mode synthetic --n-math 200 --n-code 200 --n-if 200 --eval-per-domain 30
+uv run --extra train --extra eval python scripts/build_dataset.py --mode synthetic --n-math 200 --n-code 200 --n-if 200 --eval-per-domain 30
 
 # （可选）为 Off-Policy SFT 生成静态教师轨迹，并按学生 pass@4 难度过滤掉全对/全错样本
-python3 scripts/generate_teacher_data.py \
+uv run --extra train --extra eval python scripts/generate_teacher_data.py \
   --input data/processed/train_mixed.jsonl \
   --output data/processed/train_mixed_with_teacher.jsonl \
   --student-for-difficulty Qwen/Qwen3-4B \
@@ -61,21 +71,21 @@ python3 scripts/generate_teacher_data.py \
 ### Step 4: 运行训练与消融实验（针对 2x / 4x RTX 4090 24G 已调优）
 ```bash
 # 路线 1A（稳定 2 张 4090 24G：cuda:0 跑 LoRA 学生，cuda:1 流式承载 3 位专家，防 OOM）
-python3 scripts/train.py --config configs/mopd/mopd_offtheshelf_qwen3.yaml
+uv run --extra train --extra eval python scripts/train.py --config configs/mopd/mopd_offtheshelf_qwen3.yaml
 
 # 路线 1B（有 4 张 4090 24G 时：4 卡各常驻 1 个模型 + 8-bit AdamW 全参微调，零切换开销）
-python3 scripts/train.py --config configs/mopd/mopd_offtheshelf_4gpu_4090.yaml
+uv run --extra train --extra eval python scripts/train.py --config configs/mopd/mopd_offtheshelf_4gpu_4090.yaml
 
 # 路线 2（标准论文复现协议：先用 GRPO 训 3 个 4B 领域专家，再跑完整 MOPD 对比矩阵）
-python3 scripts/train.py --config configs/baselines/grpo_teacher_math.yaml
-python3 scripts/train.py --config configs/baselines/grpo_teacher_code.yaml
-python3 scripts/train.py --config configs/baselines/grpo_teacher_if.yaml
+uv run --extra train --extra eval python scripts/train.py --config configs/baselines/grpo_teacher_math.yaml
+uv run --extra train --extra eval python scripts/train.py --config configs/baselines/grpo_teacher_code.yaml
+uv run --extra train --extra eval python scripts/train.py --config configs/baselines/grpo_teacher_if.yaml
 bash scripts/run_mopd_suite.sh
 ```
 
 ### Step 5: 统一评测与计算 NCIS / Headroom Recovery Ratio
 ```bash
-python3 scripts/evaluate.py --checkpoints \
+uv run --extra train --extra eval python scripts/evaluate.py --checkpoints \
   Base=Qwen/Qwen3-4B \
   VanillaMOPD=outputs/mopd_naive/checkpoint-final \
   OpenMOPD=outputs/open_mopd_full/checkpoint-final \
@@ -87,5 +97,5 @@ python3 scripts/evaluate.py --checkpoints \
 ## 3. 本地单元测试
 无需 GPU 或大模型权重即可验证所有核心数学算子、采样预算均衡器、验证器与 YAML 配置：
 ```bash
-pytest -q
+uv run --extra dev pytest -q
 ```

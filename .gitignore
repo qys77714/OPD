@@ -7,3 +7,6 @@ outputs/
 data/processed/
 wandb/
 .DS_Store
+
+.venv/
+.uv-cache/
