@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import base64
 import json
+import pickle
 import random
+import zlib
 from typing import Any, Dict, Iterable, List, Optional
 
 from opd_lab.data.schema import OPDExample
@@ -97,6 +100,111 @@ def convert_kodcode_record(row: Dict[str, Any], idx: int) -> Optional[OPDExample
         privileged_hint=solution,
         system_prompt=CODE_SYSTEM_PROMPT,
         metadata={"source": str(row.get("subset", "kodcode"))},
+    )
+
+
+def _decode_lcb_test_cases(raw_field: Any) -> List[Dict[str, Any]]:
+    if not raw_field:
+        return []
+    if isinstance(raw_field, list):
+        return [x for x in raw_field if isinstance(x, dict)]
+    s = str(raw_field).strip()
+    if not s:
+        return []
+    try:
+        parsed = json.loads(s)
+        if isinstance(parsed, list):
+            return parsed
+    except Exception:
+        pass
+    # LiveCodeBench v2-v6 stores private_test_cases as base64(zlib(pickle(json_str)))
+    try:
+        decompressed = zlib.decompress(base64.b64decode(s.encode("utf-8")))
+        unpickled = pickle.loads(decompressed)
+        parsed = json.loads(unpickled) if isinstance(unpickled, (str, bytes)) else unpickled
+        if isinstance(parsed, list):
+            return parsed
+    except Exception:
+        pass
+    return []
+
+
+def convert_livecodebench_record(
+    row: Dict[str, Any],
+    idx: int,
+    max_cases: int = 12,
+) -> Optional[OPDExample]:
+    """
+    Converts a row from `livecodebench/code_generation_lite` (saved via `download_assets.py`)
+    into an executable `OPDExample` supporting both stdin/stdout and LeetCode functional tasks.
+    """
+    content = str(row.get("question_content") or "").strip()
+    if not content:
+        return None
+
+    starter = str(row.get("starter_code") or "").strip()
+    meta_raw = row.get("metadata")
+    meta: Dict[str, Any] = {}
+    if isinstance(meta_raw, str) and meta_raw.strip():
+        try:
+            meta = json.loads(meta_raw)
+        except Exception:
+            meta = {}
+    elif isinstance(meta_raw, dict):
+        meta = meta_raw
+
+    func_name = meta.get("func_name")
+    pub_cases = _decode_lcb_test_cases(row.get("public_test_cases"))
+    priv_cases = _decode_lcb_test_cases(row.get("private_test_cases"))
+    all_cases = (pub_cases + priv_cases)[:max_cases]
+    if not all_cases:
+        return None
+
+    clean_cases = [
+        {"input": str(c.get("input", "")), "output": str(c.get("output", ""))}
+        for c in all_cases
+    ]
+
+    if starter:
+        prompt = (
+            f"{content}\n\n"
+            f"Use the following Python starter code signature and enclose your complete solution in ```python ... ```:\n"
+            f"```python\n{starter}\n```"
+        )
+    else:
+        prompt = (
+            f"{content}\n\n"
+            f"Read input from standard input (`sys.stdin`) and print the answer to standard output. "
+            f"Enclose your complete Python 3 code in ```python ... ```."
+        )
+
+    if func_name:
+        vspec: Dict[str, Any] = {
+            "type": "livecodebench",
+            "functional_spec": {"func_name": str(func_name), "cases": clean_cases},
+            "timeout_sec": 8.0,
+        }
+    else:
+        vspec = {
+            "type": "livecodebench",
+            "stdio_cases": clean_cases,
+            "timeout_sec": 8.0,
+        }
+
+    qid = str(row.get("question_id") or idx)
+    return OPDExample(
+        id=f"lcb_{qid}",
+        domain="code",
+        prompt=prompt,
+        ground_truth="",
+        verifier_spec=vspec,
+        system_prompt=CODE_SYSTEM_PROMPT,
+        metadata={
+            "source": "livecodebench",
+            "platform": str(row.get("platform", "")),
+            "difficulty": str(row.get("difficulty", "")),
+            "contest_date": str(row.get("contest_date", "")),
+        },
     )
 
 

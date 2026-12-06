@@ -12,7 +12,12 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from opd_lab.config import resolve_model_path
-from opd_lab.data.converters import convert_dapo_math_record, convert_ifeval_record, convert_kodcode_record
+from opd_lab.data.converters import (
+    convert_dapo_math_record,
+    convert_ifeval_record,
+    convert_kodcode_record,
+    convert_livecodebench_record,
+)
 from opd_lab.data.schema import OPDExample, load_jsonl
 from opd_lab.models.rollout import generate_on_policy_rollouts
 from opd_lab.verifiers.composite import compute_capability_integration_metrics, verify_example_response
@@ -47,6 +52,18 @@ def load_benchmark_suite(eval_jsonl: str | None, benchmarks_dir: str | None, max
             suites["ifeval"] = [
                 ex for i, r in enumerate(split) if (ex := convert_ifeval_record(dict(r), i)) is not None
             ][:max_per_bench]
+        if (b_root / "livecodebench").exists():
+            ds = load_from_disk(str(b_root / "livecodebench"))
+            split = ds["test"] if "test" in ds else ds[next(iter(ds.keys()))]
+            # Evaluate most recent problems first (chronologically newest tail of LCB)
+            total_lcb = len(split)
+            start_idx = max(0, total_lcb - max_per_bench)
+            lcb_rows = [split[i] for i in range(start_idx, total_lcb)]
+            suites["livecodebench"] = [
+                ex
+                for i, r in enumerate(lcb_rows)
+                if (ex := convert_livecodebench_record(dict(r), start_idx + i)) is not None
+            ]
     return suites
 
 

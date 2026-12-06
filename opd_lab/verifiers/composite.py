@@ -20,10 +20,18 @@ def verify_example_response(example: OPDExample, response: str, strict_if: bool 
         target = str(spec.get("target") or example.ground_truth)
         return verify_math_response(response, target)
 
-    if vtype == "python_unit_test" or example.domain == "code":
+    if vtype in ("python_unit_test", "livecodebench") or example.domain == "code":
         test_code = str(spec.get("test_code", ""))
-        timeout = float(spec.get("timeout_sec", 4.0))
-        return verify_code_response(response, test_code=test_code, timeout_sec=timeout)
+        timeout = float(spec.get("timeout_sec", 6.0))
+        stdio_cases = spec.get("stdio_cases")
+        functional_spec = spec.get("functional_spec")
+        return verify_code_response(
+            response,
+            test_code=test_code,
+            timeout_sec=timeout,
+            stdio_cases=stdio_cases,
+            functional_spec=functional_spec,
+        )
 
     if vtype == "ifeval_constraints" or example.domain == "if":
         inst_ids = list(spec.get("instruction_id_list") or [])

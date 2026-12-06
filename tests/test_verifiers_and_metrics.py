@@ -1,8 +1,16 @@
 from __future__ import annotations
 
+import base64
+import json
+import pickle
+import zlib
+
 import numpy as np
 
-from opd_lab.data.converters import generate_synthetic_multidomain_examples
+from opd_lab.data.converters import (
+    convert_livecodebench_record,
+    generate_synthetic_multidomain_examples,
+)
 from opd_lab.verifiers.code_verifier import verify_code_response
 from opd_lab.verifiers.composite import (
     compute_capability_integration_metrics,
@@ -69,3 +77,37 @@ def test_mopd_and_open_mopd_integration_metrics():
     mid_student = {"math": 0.60, "code": 0.50, "if": 0.70}
     mid = compute_capability_integration_metrics(mid_student, teachers, base)
     assert np.isclose(mid["headroom_recovery_ratio"], 0.5)
+
+
+def test_livecodebench_stdio_and_functional_verifiers():
+    # 1. Stdin/stdout competitive programming record + compressed private_test_cases
+    priv_raw = json.dumps([{"input": "10 25\n", "output": "35\n"}])
+    priv_compressed = base64.b64encode(zlib.compress(pickle.dumps(priv_raw))).decode("utf-8")
+    stdio_row = {
+        "question_id": "abc_001",
+        "question_content": "Read two integers and print their sum.",
+        "starter_code": "",
+        "public_test_cases": json.dumps([{"input": "2 3\n", "output": "5\n"}]),
+        "private_test_cases": priv_compressed,
+        "metadata": "{}",
+    }
+    ex_stdio = convert_livecodebench_record(stdio_row, 0)
+    assert ex_stdio is not None
+    good_stdio = "<think>Read stdin.</think>\n```python\na, b = map(int, sys.stdin.read().split())\nprint(a + b)\n```"
+    bad_stdio = "```python\nprint(0)\n```"
+    assert verify_example_response(ex_stdio, good_stdio) == 1.0
+    assert verify_example_response(ex_stdio, bad_stdio) == 0.0
+
+    # 2. LeetCode functional `class Solution` record
+    func_row = {
+        "question_id": "lc_001",
+        "question_content": "Return the sum of elements in nums.",
+        "starter_code": "class Solution:\n    def arraySum(self, nums: List[int]) -> int:",
+        "public_test_cases": json.dumps([{"input": "[1, 2, 3]\n", "output": "6"}]),
+        "private_test_cases": json.dumps([{"input": "[-5, 5, 10]\n", "output": "10"}]),
+        "metadata": json.dumps({"func_name": "arraySum"}),
+    }
+    ex_func = convert_livecodebench_record(func_row, 1)
+    assert ex_func is not None
+    good_func = "```python\nclass Solution:\n    def arraySum(self, nums: List[int]) -> int:\n        return sum(nums)\n```"
+    assert verify_example_response(ex_func, good_func) == 1.0
