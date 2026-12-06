@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
 
 from opd_lab.config import load_config
@@ -30,6 +32,25 @@ def test_cli_overrides_work_cleanly():
     assert cfg.algorithm.discount_gamma == 0.9
     assert cfg.algorithm.token_share_balancing is False
     assert cfg.train.total_steps == 42
+
+    # Verify multiple `--override` CLI flags are all retained via `action="extend"`
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts" / "train.py"),
+            "--config",
+            str(REPO_ROOT / "configs" / "mopd" / "mopd_offtheshelf_qwen3.yaml"),
+            "--override",
+            "train.experiment_name=smoke_check_2x4090",
+            "--override",
+            "train.total_steps=5",
+            "--validate-only",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "experiment=smoke_check_2x4090" in proc.stdout
 
 
 def test_domain_sampler_adapts_to_length_and_gaps():

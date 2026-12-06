@@ -31,7 +31,8 @@ class TeacherSpec:
     domain: str
     model_name_or_path: str
     backend: str = "local_hf"  # local_hf | remote_vllm | self_privileged
-    device: Optional[str] = None  # e.g., "cuda:1", "cpu_offload", or None (auto)
+    device: Optional[str] = None  # e.g., "cuda:1", "cpu_offload:cuda:1", or None (auto)
+    quantization: Optional[str] = None  # None | "8bit" | "4bit" (via bitsandbytes to keep all teachers resident in 24GB!)
     enable_thinking: Optional[bool] = None  # Qwen3 /think vs /no_think template flag
     api_base: Optional[str] = None  # For remote_vllm backend (e.g., http://localhost:8001/v1)
     api_key: str = "EMPTY"

@@ -26,9 +26,10 @@ def main() -> None:
     )
     parser.add_argument(
         "--override",
-        nargs="*",
+        nargs="+",
+        action="extend",
         default=[],
-        help="Optional dotted overrides, e.g. algorithm.discount_gamma=0.95 train.total_steps=200",
+        help="Optional dotted overrides, e.g. --override train.total_steps=5 --override train.log_every=1",
     )
     parser.add_argument(
         "--validate-only",

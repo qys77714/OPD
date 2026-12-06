@@ -57,26 +57,52 @@ class MultiTeacherPool:
             if spec.backend != "local_hf":
                 continue
             resolved_t_path = resolve_model_path(spec.model_name_or_path)
-            cache_key = f"{resolved_t_path}::{spec.device or 'auto'}"
+            cache_key = f"{resolved_t_path}::{spec.device or 'auto'}::{spec.quantization or 'bf16'}"
             if cache_key not in loaded_by_path:
                 is_offload = bool(spec.device and spec.device.startswith("cpu_offload"))
                 target_dev = "cpu" if is_offload else (spec.device or "cuda")
+                quant_cfg = None
+                if spec.quantization in ("4bit", "8bit"):
+                    from transformers import BitsAndBytesConfig
+
+                    if is_offload:
+                        raise ValueError(
+                            f"Teacher '{domain}' uses quantization='{spec.quantization}', which must stay resident on a GPU (e.g. device='cuda:1'), not cpu_offload."
+                        )
+                    if spec.quantization == "4bit":
+                        quant_cfg = BitsAndBytesConfig(
+                            load_in_4bit=True,
+                            bnb_4bit_quant_type="nf4",
+                            bnb_4bit_use_double_quant=True,
+                            bnb_4bit_compute_dtype=torch_dtype,
+                        )
+                    else:
+                        quant_cfg = BitsAndBytesConfig(load_in_8bit=True)
+
+                load_kwargs: Dict[str, Any] = {
+                    "attn_implementation": attn_implementation,
+                }
+                if quant_cfg is not None:
+                    load_kwargs["quantization_config"] = quant_cfg
+                    load_kwargs["device_map"] = {"": target_dev}
+
                 try:
                     m = AutoModelForCausalLM.from_pretrained(
                         resolved_t_path,
                         dtype=torch_dtype,
-                        attn_implementation=attn_implementation,
+                        **load_kwargs,
                     )
                 except TypeError:
                     m = AutoModelForCausalLM.from_pretrained(
                         resolved_t_path,
                         torch_dtype=torch_dtype,
-                        attn_implementation=attn_implementation,
+                        **load_kwargs,
                     )
                 m.eval()
                 for p in m.parameters():
                     p.requires_grad_(False)
-                m.to(target_dev)
+                if quant_cfg is None:
+                    m.to(target_dev)
                 loaded_by_path[cache_key] = m
             self.models[domain] = loaded_by_path[cache_key]
 

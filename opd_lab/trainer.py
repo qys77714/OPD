@@ -635,12 +635,13 @@ class OPDExperimentTrainer:
 
             if step % self.cfg.train.log_every == 0 or step == 1:
                 print(
-                    f"[Step {step}/{self.cfg.train.total_steps}] "
+                    f"[Step {step}/{self.cfg.train.total_steps} | {metrics['step_time_sec']:.1f}s] "
                     + " | ".join(
                         f"{k}={v:.4f}" if isinstance(v, float) else f"{k}={v}"
                         for k, v in sorted(metrics.items())
-                        if k.startswith(("loss/", "verifier/", "token_share/", "probe/token_share_gini"))
-                    )
+                        if k.startswith(("loss/", "verifier/", "token_share/", "probe/token_share_gini", "probe/mean_teacher"))
+                    ),
+                    flush=True,
                 )
 
             if self.cfg.train.use_wandb:
@@ -649,12 +650,14 @@ class OPDExperimentTrainer:
                 wandb.log(metrics, step=step)
 
             if self.cfg.train.eval_every > 0 and step % self.cfg.train.eval_every == 0:
+                print(f"[Eval @ Step {step}] Running validation ({len(self.eval_examples)} examples)...", flush=True)
                 eval_res = self.evaluate(step_idx=step)
                 if eval_res:
                     print(
                         f"[Eval @ Step {step}] NCIS={eval_res['ncis']:.4f} | "
                         f"HeadroomRecovery={eval_res['headroom_recovery_ratio']:.4f} | "
-                        f"Domains={eval_res['domain_accuracy']}"
+                        f"Domains={eval_res['domain_accuracy']}",
+                        flush=True,
                     )
 
             if self.cfg.train.save_every > 0 and step % self.cfg.train.save_every == 0:
