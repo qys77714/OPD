@@ -8,6 +8,7 @@ import zlib
 import numpy as np
 
 from opd_lab.data.converters import (
+    convert_ifeval_record,
     convert_livecodebench_record,
     generate_synthetic_multidomain_examples,
 )
@@ -111,3 +112,32 @@ def test_livecodebench_stdio_and_functional_verifiers():
     assert ex_func is not None
     good_func = "```python\nclass Solution:\n    def arraySum(self, nums: List[int]) -> int:\n        return sum(nums)\n```"
     assert verify_example_response(ex_func, good_func) == 1.0
+
+
+def test_kodcode_pytest_import_and_rlvr_ifeval_literal_and_dapo_answer():
+    # 1. KodCode-V1 `from solution import ...` + `def test_*():` format
+    kodcode_tests = (
+        "from solution import cube_val\n"
+        "def test_cube_basic():\n"
+        "    assert cube_val(3) == 27\n"
+        "    assert cube_val(-2) == -8\n"
+    )
+    good_code = "<think>Cube it.</think>\n```python\ndef cube_val(x: int) -> int:\n    return x ** 3\n```"
+    bad_code = "```python\ndef cube_val(x: int) -> int:\n    return x ** 2\n```"
+    assert verify_code_response(good_code, kodcode_tests) == 1.0
+    assert verify_code_response(bad_code, kodcode_tests) == 0.0
+
+    # 2. allenai/RLVR-IFeval single-quoted Python list ground_truth format
+    rlvr_if_row = {
+        "messages": [{"role": "user", "content": "Mention cache and end with word brief."}],
+        "ground_truth": "[{'instruction_id': ['keywords:existence', 'last_word:last_word_answer'], 'kwargs': [{'keywords': ['cache']}, {'last_word': 'brief'}]}]",
+    }
+    if_ex = convert_ifeval_record(rlvr_if_row, 0)
+    assert if_ex is not None
+    assert len(if_ex.verifier_spec["instruction_id_list"]) == 2
+    assert verify_example_response(if_ex, "<think>plan</think>Distributed cache keeps responses brief.") == 1.0
+    assert verify_example_response(if_ex, "<think>plan</think>Distributed cache is fast.") == 0.0
+
+    # 3. DAPO-Math-17k `Answer: 42` last-line format (even if prompt formula was echoed earlier)
+    dapo_resp = "<think>Compute 6*7=42.</think>\nNote format Answer: $Answer.\nStep 1: 6*7=42.\nAnswer: 42"
+    assert verify_math_response(dapo_resp, "42") == 1.0

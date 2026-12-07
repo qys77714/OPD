@@ -100,10 +100,12 @@ def verify_math_response(response: str, ground_truth: str) -> float:
     gold_boxed = extract_last_boxed(ground_truth) or ground_truth
 
     if pred_boxed is None:
-        # Fallback: check "Answer: X" pattern on last line
-        m = re.search(r"(?:final answer is|answer:)\s*([^\n]+)", candidate_src, flags=re.IGNORECASE)
-        if m:
-            pred_boxed = m.group(1).strip()
+        # Fallback: check LAST `Answer: X` pattern (standard in DAPO-Math-17k prompts!)
+        matches = re.findall(r"(?:final answer is|answer:)\s*([^\n]+)", candidate_src, flags=re.IGNORECASE)
+        if matches:
+            raw_ans = matches[-1].strip()
+            raw_ans = re.sub(r"^[\*\$`\"'\s]+|[\*\$`\"'\s\.]+$", "", raw_ans)
+            pred_boxed = extract_last_boxed(raw_ans) or raw_ans
         else:
             return 0.0
 

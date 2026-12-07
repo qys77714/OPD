@@ -96,6 +96,39 @@ def _check_single_constraint(text: str, inst_id: str, kwargs: Dict[str, Any]) ->
         s = text.strip()
         return len(s) >= 2 and s.startswith('"') and s.endswith('"')
 
+    if inst_id in ("detectable_format:title",):
+        return bool(re.search(r"<<[^<>]+>>", text))
+
+    if inst_id in ("detectable_content:number_placeholders",):
+        num_ph = int(kwargs.get("num_placeholders", 1))
+        phs = re.findall(r"\[[^\[\]\n]+\]", text)
+        return len(phs) >= num_ph
+
+    if inst_id in ("detectable_content:postscript",):
+        marker = str(kwargs.get("postscript_marker", "P.S.")).strip()
+        return marker.lower() in text.lower()
+
+    if inst_id in ("detectable_format:number_highlighted_sections",):
+        num_hl = int(kwargs.get("num_highlights", 1))
+        hls = re.findall(r"\*[^*\n]+\*", text)
+        return len(hls) >= num_hl
+
+    if inst_id in ("combination:two_responses",):
+        parts = text.split("******")
+        return len(parts) == 2 and bool(parts[0].strip()) and bool(parts[1].strip())
+
+    if inst_id in ("combination:repeat_prompt",):
+        prompt_to_repeat = str(kwargs.get("prompt_to_repeat", "")).strip()
+        return bool(prompt_to_repeat) and text.strip().lower().startswith(prompt_to_repeat.lower())
+
+    if inst_id in ("first_word:first_word_answer", "startend:first_word"):
+        fw = str(kwargs.get("first_word", "")).strip(".,!?;:\"'").lower()
+        return bool(words) and words[0].strip(".,!?;:\"'").lower() == fw
+
+    if inst_id in ("last_word:last_word_answer", "startend:last_word"):
+        lw = str(kwargs.get("last_word", "")).strip(".,!?;:\"'").lower()
+        return bool(words) and words[-1].strip(".,!?;:\"'").lower() == lw
+
     # Unknown constraint ID fallback: try official `instruction_following_eval` package if installed
     try:
         from instruction_following_eval import instructions_registry  # type: ignore

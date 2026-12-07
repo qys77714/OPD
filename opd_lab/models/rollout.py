@@ -420,37 +420,67 @@ def generate_on_policy_rollouts(
                 response_ids[i, : len(r)] = torch.tensor(r, dtype=torch.long, device=device)
                 loss_mask[i, : len(r)] = 1.0
         else:
-            # Micro-batched generation to cap KV-cache VRAM on 24GB GPUs
+            # Force KV-cache ON during generation (gradient_checkpointing sets config.use_cache=False!)
+            base_m = student_model.get_base_model() if hasattr(student_model, "get_base_model") else student_model
+            prev_cache_top = getattr(getattr(student_model, "config", None), "use_cache", True)
+            prev_cache_base = getattr(getattr(base_m, "config", None), "use_cache", True)
+            if hasattr(student_model, "config"):
+                student_model.config.use_cache = True
+            if hasattr(base_m, "config"):
+                base_m.config.use_cache = True
+
+            # Sort prompts by expected output length (concise `if` -> `code` -> long `math`)
+            # so concise micro-batches hit EOS and exit early in ~3s instead of waiting for 1536-token math!
+            domain_rank = {"if": 0, "code": 1, "math": 2}
+            sorted_indices = sorted(
+                range(bsz),
+                key=lambda idx: (domain_rank.get(expanded_examples[idx].domain, 1), prompt_lengths[idx]),
+            )
+            inv_indices = [0] * bsz
+            for sorted_pos, orig_idx in enumerate(sorted_indices):
+                inv_indices[orig_idx] = sorted_pos
+
+            sorted_p_tensor = prompt_tensor[sorted_indices]
+            sorted_p_attn = prompt_attn[sorted_indices]
+
             gen_chunks: List[torch.Tensor] = []
             g_mb = max(gen_micro_batch_size, 1)
-            for start in range(0, bsz, g_mb):
-                end = min(start + g_mb, bsz)
-                do_samp = temperature > 1e-4
-                gen_kwargs: Dict[str, Any] = {
-                    "input_ids": prompt_tensor[start:end],
-                    "attention_mask": prompt_attn[start:end],
-                    "max_new_tokens": max_new_tokens,
-                    "do_sample": do_samp,
-                    "pad_token_id": pad_id,
-                    "eos_token_id": eos_id,
-                }
-                if do_samp:
-                    gen_kwargs["temperature"] = temperature
-                    gen_kwargs["top_p"] = top_p
-                sub_gen = student_model.generate(**gen_kwargs)
-                sub_resp = sub_gen[:, p_pad:]
-                if sub_resp.shape[1] == 0:
-                    sub_resp = torch.full((end - start, 1), eos_id or pad_id, dtype=torch.long, device=device)
-                gen_chunks.append(sub_resp)
+            try:
+                for start in range(0, bsz, g_mb):
+                    end = min(start + g_mb, bsz)
+                    do_samp = temperature > 1e-4
+                    gen_kwargs: Dict[str, Any] = {
+                        "input_ids": sorted_p_tensor[start:end],
+                        "attention_mask": sorted_p_attn[start:end],
+                        "max_new_tokens": max_new_tokens,
+                        "do_sample": do_samp,
+                        "use_cache": True,
+                        "pad_token_id": pad_id,
+                        "eos_token_id": eos_id,
+                    }
+                    if do_samp:
+                        gen_kwargs["temperature"] = temperature
+                        gen_kwargs["top_p"] = top_p
+                    sub_gen = student_model.generate(**gen_kwargs)
+                    sub_resp = sub_gen[:, p_pad:]
+                    if sub_resp.shape[1] == 0:
+                        sub_resp = torch.full((end - start, 1), eos_id or pad_id, dtype=torch.long, device=device)
+                    gen_chunks.append(sub_resp)
+            finally:
+                if hasattr(student_model, "config"):
+                    student_model.config.use_cache = prev_cache_top
+                if hasattr(base_m, "config"):
+                    base_m.config.use_cache = prev_cache_base
 
             r_len = max(c.shape[1] for c in gen_chunks)
-            response_ids = torch.full((bsz, r_len), pad_id, dtype=torch.long, device=device)
+            sorted_response_ids = torch.full((bsz, r_len), pad_id, dtype=torch.long, device=device)
             offset = 0
             for c in gen_chunks:
                 n_c, l_c = c.shape
-                response_ids[offset : offset + n_c, :l_c] = c
+                sorted_response_ids[offset : offset + n_c, :l_c] = c
                 offset += n_c
-            del gen_chunks
+            del gen_chunks, sorted_p_tensor, sorted_p_attn
+            response_ids = sorted_response_ids[inv_indices]
 
             loss_mask = torch.ones((bsz, r_len), dtype=torch.float32, device=device)
             if eos_id is not None:

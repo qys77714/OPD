@@ -320,6 +320,10 @@ class OPDExperimentTrainer:
                 dtype=np.float64,
             )
             step_metrics["verifier/batch_mean_reward"] = float(np.mean(verifier_rewards))
+            for dom in self.sampler.active_domains:
+                dom_idx = [i for i, d in enumerate(sample_domains) if d == dom]
+                if dom_idx:
+                    step_metrics[f"verifier/acc_{dom}"] = float(np.mean(verifier_rewards[dom_idx]))
 
         # --- Compute Teacher / Self-Teacher Scoring when needed ---
         teacher_lp_tensor: Optional[torch.Tensor] = None
@@ -560,7 +564,10 @@ class OPDExperimentTrainer:
             return {}
 
         by_domain_scores: Dict[str, List[float]] = {d: [] for d in self.sampler.active_domains}
-        eval_bs = max(self.cfg.train.micro_batch_size * 4, 8)
+        # Official Qwen3 guideline: NEVER use greedy (temperature=0) in thinking mode (causes endless <think> loops!)
+        eval_temp = 0.6 if self.cfg.model.enable_thinking else 0.0
+        eval_top_p = 0.95 if self.cfg.model.enable_thinking else 1.0
+        eval_bs = max(self.cfg.train.micro_batch_size * 2, 4)
         for start in range(0, len(self.eval_examples), eval_bs):
             sub_prompts = self.eval_examples[start : start + eval_bs]
             rollout = generate_on_policy_rollouts(
@@ -570,10 +577,10 @@ class OPDExperimentTrainer:
                 group_size=1,
                 max_prompt_length=self.cfg.data.max_prompt_length,
                 max_new_tokens=self.cfg.data.eval_max_new_tokens,
-                temperature=0.0,
-                top_p=1.0,
+                temperature=eval_temp,
+                top_p=eval_top_p,
                 enable_thinking=self.cfg.model.enable_thinking,
-                gen_micro_batch_size=eval_bs,
+                gen_micro_batch_size=4,
                 logprob_micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
             )
             for ex, txt in zip(rollout.examples, rollout.response_texts):
@@ -624,7 +631,7 @@ class OPDExperimentTrainer:
                     enable_thinking=self.cfg.model.enable_thinking,
                     off_policy_fraction=(1.0 - algo.on_policy_fraction),
                     rng_seed=self.cfg.train.seed + step,
-                    gen_micro_batch_size=max(self.cfg.data.rollout_prompts_per_step, 8),
+                    gen_micro_batch_size=4,
                     logprob_micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
                 )
 

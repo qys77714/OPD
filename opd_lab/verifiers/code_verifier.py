@@ -133,16 +133,35 @@ def verify_code_response(
             except (subprocess.TimeoutExpired, OSError):
                 return 0.0
 
-        # Mode 3: Explicit Python assertion test script (KodCode-V1)
+        # Mode 3: Explicit Python assertion / pytest suite (KodCode-V1 uses `from solution import ...` + `def test_*():`)
         if not test_code.strip():
             return 0.0
 
-        script_path = os.path.join(tmp_dir, "solution_test.py")
-        with open(script_path, "w", encoding="utf-8") as f:
-            f.write(f"{candidate_code}\n\n# --- Unit Test Harness ---\n{test_code}\n")
+        sol_path = os.path.join(tmp_dir, "solution.py")
+        with open(sol_path, "w", encoding="utf-8") as f:
+            f.write("from typing import *\nimport math, collections, heapq, bisect, itertools, functools\n\n")
+            f.write(candidate_code + "\n")
+
+        runner_code = (
+            "import sys\n"
+            f"sys.path.insert(0, {tmp_dir!r})\n"
+            "from typing import *\n"
+            "from solution import *\n\n"
+            f"{test_code}\n\n"
+            "# Execute pytest-style `def test_*():` functions if defined\n"
+            "_opd_tests = [\n"
+            "    _obj for _name, _obj in list(globals().items())\n"
+            "    if _name.startswith('test_') and callable(_obj)\n"
+            "]\n"
+            "for _t_fn in _opd_tests:\n"
+            "    _t_fn()\n"
+        )
+        runner_path = os.path.join(tmp_dir, "test_runner.py")
+        with open(runner_path, "w", encoding="utf-8") as f:
+            f.write(runner_code)
         try:
             proc = subprocess.run(
-                [py_bin, "-I", script_path],
+                [py_bin, "-I", runner_path],
                 cwd=tmp_dir,
                 env=env,
                 stdout=subprocess.PIPE,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import base64
 import json
 import pickle
@@ -223,17 +224,39 @@ def convert_ifeval_record(row: Dict[str, Any], idx: int) -> Optional[OPDExample]
     if not prompt.strip():
         return None
 
-    # `google/IFEval` uses instruction_id_list + kwargs; `allenai/RLVR-IFeval` uses ground_truth JSON or constraint
-    inst_ids = row.get("instruction_id_list") or []
-    kwargs_list = row.get("kwargs") or []
-    if not inst_ids and "ground_truth" in row:
-        try:
-            gt_parsed = json.loads(row["ground_truth"]) if isinstance(row["ground_truth"], str) else row["ground_truth"]
-            if isinstance(gt_parsed, dict):
-                inst_ids = gt_parsed.get("instruction_id", gt_parsed.get("instruction_id_list", []))
-                kwargs_list = gt_parsed.get("kwargs", [])
-        except Exception:
-            pass
+    # `google/IFEval` uses instruction_id_list + kwargs;
+    # `allenai/RLVR-IFeval` stores a JSON or Python-literal list `"[{'instruction_id': [...], 'kwargs': [...]}]"`
+    inst_ids: List[str] = list(row.get("instruction_id_list") or [])
+    kwargs_list: List[Any] = list(row.get("kwargs") or [])
+    if not inst_ids and "ground_truth" in row and row["ground_truth"]:
+        raw_gt = row["ground_truth"]
+        gt_parsed: Any = None
+        if isinstance(raw_gt, str):
+            try:
+                gt_parsed = json.loads(raw_gt)
+            except Exception:
+                try:
+                    gt_parsed = ast.literal_eval(raw_gt)
+                except Exception:
+                    gt_parsed = None
+        else:
+            gt_parsed = raw_gt
+
+        entries = gt_parsed if isinstance(gt_parsed, list) else ([gt_parsed] if isinstance(gt_parsed, dict) else [])
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            sub_ids = entry.get("instruction_id") or entry.get("instruction_id_list") or []
+            sub_kws = entry.get("kwargs") or []
+            if isinstance(sub_ids, str):
+                sub_ids = [sub_ids]
+            if isinstance(sub_kws, dict):
+                sub_kws = [sub_kws]
+            inst_ids.extend(str(x) for x in sub_ids)
+            kwargs_list.extend(sub_kws if isinstance(sub_kws, list) else [{}])
+
+    if not inst_ids:
+        return None
 
     # Normalize kwargs entries (strip None values from HuggingFace Arrow schema padding)
     clean_kwargs: List[Dict[str, Any]] = []

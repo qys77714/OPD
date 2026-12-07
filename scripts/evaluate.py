@@ -122,6 +122,9 @@ def main() -> None:
 
         scores_by_suite: Dict[str, float] = {}
         len_by_suite: Dict[str, float] = {}
+        # Official Qwen3 thinking guideline: use temperature=0.6, top_p=0.95 (greedy 0.0 causes <think> loops!)
+        eval_temp = 0.6 if args.enable_thinking else 0.0
+        eval_top_p = 0.95 if args.enable_thinking else 1.0
         for s_name, items in suites.items():
             vals: List[float] = []
             lens: List[float] = []
@@ -133,9 +136,10 @@ def main() -> None:
                     prompts=chunk,
                     group_size=1,
                     max_new_tokens=args.max_new_tokens,
-                    temperature=0.0,
-                    top_p=1.0,
+                    temperature=eval_temp,
+                    top_p=eval_top_p,
                     enable_thinking=args.enable_thinking,
+                    gen_micro_batch_size=min(args.batch_size, 4),
                 )
                 for i, (ex, txt) in enumerate(zip(rollout.examples, rollout.response_texts)):
                     vals.append(verify_example_response(ex, txt))
