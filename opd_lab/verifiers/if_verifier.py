@@ -46,6 +46,13 @@ def _check_single_constraint(text: str, inst_id: str, kwargs: Dict[str, Any]) ->
         cnt = len(re.findall(re.escape(kw), text.lower())) if kw else 0
         return _compare_relation(cnt, freq, rel)
 
+    if inst_id == "keywords:letter_frequency":
+        letter = str(kwargs.get("letter", "")).lower()
+        freq = int(kwargs.get("frequency", kwargs.get("let_frequency", 1)))
+        rel = str(kwargs.get("relation", kwargs.get("let_relation", "at least")))
+        cnt = text.lower().count(letter) if letter else 0
+        return _compare_relation(cnt, freq, rel)
+
     if inst_id == "length_constraints:number_words":
         num_words = int(kwargs.get("num_words", 1))
         rel = str(kwargs.get("relation", "at least"))

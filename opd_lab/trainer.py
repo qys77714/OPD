@@ -564,10 +564,14 @@ class OPDExperimentTrainer:
             return {}
 
         by_domain_scores: Dict[str, List[float]] = {d: [] for d in self.sampler.active_domains}
-        # Official Qwen3 guideline: NEVER use greedy (temperature=0) in thinking mode (causes endless <think> loops!)
         eval_temp = 0.6 if self.cfg.model.enable_thinking else 0.0
         eval_top_p = 0.95 if self.cfg.model.enable_thinking else 1.0
-        eval_bs = max(self.cfg.train.micro_batch_size * 2, 4)
+        domain_think_map = {
+            d: spec.enable_thinking
+            for d, spec in self.cfg.model.teachers.items()
+            if spec.enable_thinking is not None
+        }
+        eval_bs = 12
         for start in range(0, len(self.eval_examples), eval_bs):
             sub_prompts = self.eval_examples[start : start + eval_bs]
             rollout = generate_on_policy_rollouts(
@@ -580,7 +584,8 @@ class OPDExperimentTrainer:
                 temperature=eval_temp,
                 top_p=eval_top_p,
                 enable_thinking=self.cfg.model.enable_thinking,
-                gen_micro_batch_size=4,
+                domain_thinking_map=domain_think_map or None,
+                gen_micro_batch_size=12,
                 logprob_micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
             )
             for ex, txt in zip(rollout.examples, rollout.response_texts):
@@ -619,6 +624,11 @@ class OPDExperimentTrainer:
             if algo.name == "off_policy_sft":
                 rollout = self._build_off_policy_sft_batch(prompts)
             else:
+                domain_think_map = {
+                    d: spec.enable_thinking
+                    for d, spec in self.cfg.model.teachers.items()
+                    if spec.enable_thinking is not None
+                }
                 rollout = generate_on_policy_rollouts(
                     student_model=self.student,
                     tokenizer=self.tokenizer,
@@ -629,9 +639,10 @@ class OPDExperimentTrainer:
                     temperature=self.cfg.train.temperature,
                     top_p=self.cfg.train.top_p,
                     enable_thinking=self.cfg.model.enable_thinking,
+                    domain_thinking_map=domain_think_map or None,
                     off_policy_fraction=(1.0 - algo.on_policy_fraction),
                     rng_seed=self.cfg.train.seed + step,
-                    gen_micro_batch_size=4,
+                    gen_micro_batch_size=max(self.cfg.data.rollout_prompts_per_step, 12),
                     logprob_micro_batch_size=max(self.cfg.train.micro_batch_size, 1),
                 )
 

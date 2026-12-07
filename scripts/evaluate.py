@@ -122,12 +122,14 @@ def main() -> None:
 
         scores_by_suite: Dict[str, float] = {}
         len_by_suite: Dict[str, float] = {}
-        # Official Qwen3 thinking guideline: use temperature=0.6, top_p=0.95 (greedy 0.0 causes <think> loops!)
         eval_temp = 0.6 if args.enable_thinking else 0.0
         eval_top_p = 0.95 if args.enable_thinking else 1.0
         for s_name, items in suites.items():
             vals: List[float] = []
             lens: List[float] = []
+            use_think = False if s_name in ("if", "ifeval") else args.enable_thinking
+            s_temp = 0.6 if use_think else 0.0
+            s_top_p = 0.95 if use_think else 1.0
             for start in range(0, len(items), args.batch_size):
                 chunk = items[start : start + args.batch_size]
                 rollout = generate_on_policy_rollouts(
@@ -135,11 +137,11 @@ def main() -> None:
                     tokenizer=tok,
                     prompts=chunk,
                     group_size=1,
-                    max_new_tokens=args.max_new_tokens,
-                    temperature=eval_temp,
-                    top_p=eval_top_p,
-                    enable_thinking=args.enable_thinking,
-                    gen_micro_batch_size=min(args.batch_size, 4),
+                    max_new_tokens=512 if not use_think else args.max_new_tokens,
+                    temperature=s_temp,
+                    top_p=s_top_p,
+                    enable_thinking=use_think,
+                    gen_micro_batch_size=args.batch_size,
                 )
                 for i, (ex, txt) in enumerate(zip(rollout.examples, rollout.response_texts)):
                     vals.append(verify_example_response(ex, txt))

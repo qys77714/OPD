@@ -13,7 +13,7 @@ from opd_lab.data.schema import OPDExample
 
 MATH_SYSTEM_PROMPT = (
     "Solve the following mathematics problem step by step. "
-    "Put your final answer inside \\boxed{}."
+    "Keep your reasoning concise and direct, then put your final answer inside \\boxed{}."
 )
 CODE_SYSTEM_PROMPT = (
     "Write a clean, correct Python 3 solution to the following problem. "
@@ -209,9 +209,76 @@ def convert_livecodebench_record(
     )
 
 
+_ALLENAI_FUNC_TO_IFEVAL = {
+    "validate_json_format": "detectable_format:json_format",
+    "validate_word_constraint": "length_constraints:number_words",
+    "validate_sentences": "length_constraints:number_sentences",
+    "validate_sentence_constraint": "length_constraints:number_sentences",
+    "validate_paragraphs": "length_constraints:number_paragraphs",
+    "validate_paragraph_constraint": "length_constraints:number_paragraphs",
+    "validate_bullets": "detectable_format:number_bullet_lists",
+    "validate_bullet_list": "detectable_format:number_bullet_lists",
+    "validate_keywords": "keywords:existence",
+    "validate_keyword_existence": "keywords:existence",
+    "validate_forbidden_words": "keywords:forbidden_words",
+    "validate_word_frequency": "keywords:frequency",
+    "validate_keyword_frequency": "keywords:frequency",
+    "validate_letter_frequency": "keywords:letter_frequency",
+    "validate_end": "startend:end_checker",
+    "validate_end_phrase": "startend:end_checker",
+    "validate_quotation": "startend:quotation",
+    "validate_lowercase": "change_case:english_lowercase",
+    "validate_all_lowercase": "change_case:english_lowercase",
+    "validate_uppercase": "change_case:english_capital",
+    "validate_all_uppercase": "change_case:english_capital",
+    "validate_no_commas": "punctuation:no_comma",
+    "validate_no_comma": "punctuation:no_comma",
+    "validate_title": "detectable_format:title",
+    "validate_postscript": "detectable_content:postscript",
+    "validate_placeholders": "detectable_content:number_placeholders",
+    "validate_number_placeholders": "detectable_content:number_placeholders",
+    "validate_highlighted_sections": "detectable_format:number_highlighted_sections",
+    "validate_highlights": "detectable_format:number_highlighted_sections",
+    "validate_two_responses": "combination:two_responses",
+    "validate_repeat_prompt": "combination:repeat_prompt",
+    "validate_first_word": "first_word:first_word_answer",
+    "validate_last_word": "last_word:last_word_answer",
+}
+
+
+def _normalize_allenai_rlvr_entry(entry: Dict[str, Any]) -> tuple[str, Dict[str, Any]]:
+    fn = str(entry.get("func_name", "")).strip()
+    mapped_id = _ALLENAI_FUNC_TO_IFEVAL.get(fn, fn)
+    kw = {k: v for k, v in entry.items() if k != "func_name" and v is not None}
+    # Normalize AllenAI RLVR-IFeval argument keys (`N`, `quantifier`, `keyword_list`, `word`) to IFEval schema
+    if "N" in kw:
+        n_val = kw["N"]
+        if mapped_id == "length_constraints:number_words":
+            kw.setdefault("num_words", n_val)
+        elif mapped_id == "length_constraints:number_sentences":
+            kw.setdefault("num_sentences", n_val)
+        elif mapped_id == "length_constraints:number_paragraphs":
+            kw.setdefault("num_paragraphs", n_val)
+        elif mapped_id == "detectable_format:number_bullet_lists":
+            kw.setdefault("num_bullets", n_val)
+        elif mapped_id == "detectable_content:number_placeholders":
+            kw.setdefault("num_placeholders", n_val)
+        elif mapped_id == "detectable_format:number_highlighted_sections":
+            kw.setdefault("num_highlights", n_val)
+        else:
+            kw.setdefault("frequency", n_val)
+    if "quantifier" in kw:
+        kw.setdefault("relation", kw["quantifier"])
+    if "keyword_list" in kw:
+        kw.setdefault("keywords", kw["keyword_list"])
+    if "word" in kw:
+        kw.setdefault("keyword", kw["word"])
+    return mapped_id, kw
+
+
 def convert_ifeval_record(row: Dict[str, Any], idx: int) -> Optional[OPDExample]:
     """
-    Converts a row from `allenai/RLVR-IFeval` or `google/IFEval`.
+    Converts a row from `allenai/RLVR-IFeval` (`func_name` JSON or list payload) or `google/IFEval`.
     """
     prompt = ""
     if isinstance(row.get("messages"), list):
@@ -224,10 +291,12 @@ def convert_ifeval_record(row: Dict[str, Any], idx: int) -> Optional[OPDExample]
     if not prompt.strip():
         return None
 
-    # `google/IFEval` uses instruction_id_list + kwargs;
-    # `allenai/RLVR-IFeval` stores a JSON or Python-literal list `"[{'instruction_id': [...], 'kwargs': [...]}]"`
+    # 1. `google/IFEval`: top-level `instruction_id_list` + `kwargs`
     inst_ids: List[str] = list(row.get("instruction_id_list") or [])
     kwargs_list: List[Any] = list(row.get("kwargs") or [])
+
+    # 2. `allenai/RLVR-IFeval`: `ground_truth` is a JSON dict `{"func_name": "...", "N": ...}`
+    #    or a JSON/Python-literal list `[{'instruction_id': [...], 'kwargs': [...]}]`
     if not inst_ids and "ground_truth" in row and row["ground_truth"]:
         raw_gt = row["ground_truth"]
         gt_parsed: Any = None
@@ -246,6 +315,11 @@ def convert_ifeval_record(row: Dict[str, Any], idx: int) -> Optional[OPDExample]
         for entry in entries:
             if not isinstance(entry, dict):
                 continue
+            if "func_name" in entry and entry["func_name"]:
+                m_id, m_kw = _normalize_allenai_rlvr_entry(entry)
+                inst_ids.append(m_id)
+                kwargs_list.append(m_kw)
+                continue
             sub_ids = entry.get("instruction_id") or entry.get("instruction_id_list") or []
             sub_kws = entry.get("kwargs") or []
             if isinstance(sub_ids, str):
@@ -254,6 +328,12 @@ def convert_ifeval_record(row: Dict[str, Any], idx: int) -> Optional[OPDExample]
                 sub_kws = [sub_kws]
             inst_ids.extend(str(x) for x in sub_ids)
             kwargs_list.extend(sub_kws if isinstance(sub_kws, list) else [{}])
+
+    # 3. Fallback: top-level `constraint_type` / `func_name`
+    if not inst_ids and (row.get("func_name") or row.get("constraint_type")):
+        fn = str(row.get("func_name") or row.get("constraint_type"))
+        inst_ids.append(_ALLENAI_FUNC_TO_IFEVAL.get(fn, fn))
+        kwargs_list.append({})
 
     if not inst_ids:
         return None

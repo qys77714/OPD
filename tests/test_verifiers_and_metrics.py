@@ -138,6 +138,17 @@ def test_kodcode_pytest_import_and_rlvr_ifeval_literal_and_dapo_answer():
     assert verify_example_response(if_ex, "<think>plan</think>Distributed cache keeps responses brief.") == 1.0
     assert verify_example_response(if_ex, "<think>plan</think>Distributed cache is fast.") == 0.0
 
+    # 2b. allenai/RLVR-IFeval `func_name` JSON dict format (validate_word_constraint + validate_json_format)
+    rlvr_func_row = {
+        "messages": [{"role": "user", "content": "Write at least 5 words."}],
+        "ground_truth": '{"func_name": "validate_word_constraint", "N": 5, "quantifier": "at least", "end_phrase": null}',
+    }
+    if_func_ex = convert_ifeval_record(rlvr_func_row, 1)
+    assert if_func_ex is not None
+    assert if_func_ex.verifier_spec["instruction_id_list"] == ["length_constraints:number_words"]
+    assert verify_example_response(if_func_ex, "One two three four five six.") == 1.0
+    assert verify_example_response(if_func_ex, "Too short.") == 0.0
+
     # 3. DAPO-Math-17k `Answer: 42` last-line format (even if prompt formula was echoed earlier)
     dapo_resp = "<think>Compute 6*7=42.</think>\nNote format Answer: $Answer.\nStep 1: 6*7=42.\nAnswer: 42"
     assert verify_math_response(dapo_resp, "42") == 1.0
