@@ -35,10 +35,14 @@ class MultiTeacherPool:
         dtype_str: str = "bfloat16",
         attn_implementation: str = "sdpa",
         fallback_ref_model: Optional[Any] = None,
+        max_prompt_length: int = 1024,
     ) -> None:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
+        if max_prompt_length < 1:
+            raise ValueError("max_prompt_length must be positive")
+        self.max_prompt_length = max_prompt_length
         self.specs = dict(teacher_specs)
         self.tokenizer = tokenizer
         self.tokenizers: Dict[str, Any] = {}
@@ -155,7 +159,6 @@ class MultiTeacherPool:
         t_dev = next(teacher_model.parameters()).device
         teacher_tokenizer = self.tokenizers.get(spec.domain, self.tokenizer)
         prompt_lists: List[List[int]] = []
-        max_prompt = max(rollout.prompt_lengths[i] for i in indices)
         for i in indices:
             prompt_ids = apply_qwen_chat_template(
                 teacher_tokenizer,
@@ -163,7 +166,7 @@ class MultiTeacherPool:
                 enable_thinking=spec.enable_thinking,
                 add_generation_prompt=True,
             )
-            prompt_lists.append(prompt_ids[-max_prompt:])
+            prompt_lists.append(prompt_ids[-self.max_prompt_length:])
 
         response_ids = rollout.response_ids[indices]
         response_attn = rollout.loss_mask[indices].to(rollout.attention_mask.dtype)
@@ -184,8 +187,26 @@ class MultiTeacherPool:
                 prompt_ids, dtype=sub_ids.dtype, device=t_dev
             )
             sub_attn[local_i, prompt_width - p_len : prompt_width] = 1
-        sub_ids[:, prompt_width:] = response_ids.to(t_dev)
-        sub_attn[:, prompt_width:] = response_attn.to(t_dev)
+        # Thinking-only templates prefill <think>\n in the prompt. The student
+        # may also generate these IDs. Consume them once and keep all returned
+        # tensors aligned to the ORIGINAL student response positions.
+        prefill = teacher_tokenizer.encode("<think>\n", add_special_tokens=False)
+        overlap_lengths: List[int] = []
+        score_mask = rollout.loss_mask[indices].clone().to(student_device)
+        for local_i, prompt_ids in enumerate(prompt_lists):
+            valid_r = int(response_attn[local_i].sum().item())
+            response = response_ids[local_i, :valid_r].tolist()
+            k = 0
+            if prefill and prompt_ids[-len(prefill):] == prefill:
+                while k < min(len(prefill), valid_r) and response[k] == prefill[k]:
+                    k += 1
+            overlap_lengths.append(k)
+            score_mask[local_i, :k] = 0
+            remaining = valid_r - k
+            sub_ids[local_i, prompt_width:prompt_width + remaining] = (
+                response_ids[local_i, k:valid_r].to(t_dev)
+            )
+            sub_attn[local_i, prompt_width:prompt_width + remaining] = 1
         r_len = rollout.response_ids.shape[1]
 
         out = forward_response_logprobs_microbatched(
@@ -199,13 +220,23 @@ class MultiTeacherPool:
         )
         del sub_ids, sub_attn
 
+        # Neutral placeholders for consumed template tokens make the immediate
+        # gap zero. score_mask also excludes them after reward refresh and in KL.
         res = {
-            "token_logprobs": out["token_logprobs"].to(student_device),
-            "entropy": out["entropy"].to(student_device),
+            "token_logprobs": rollout.behavior_logprobs[indices].clone().to(student_device),
+            "entropy": torch.zeros_like(score_mask),
+            "score_mask": score_mask,
         }
-        if "topk_logprobs" in out:
-            res["topk_logprobs"] = out["topk_logprobs"].to(student_device)
-            res["topk_indices"] = out["topk_indices"].to(student_device)
+        for name in ("topk_logprobs", "topk_indices"):
+            if name in out:
+                res[name] = torch.zeros_like(out[name], device=student_device)
+        for local_i, k in enumerate(overlap_lengths):
+            valid_r = int(response_attn[local_i].sum().item())
+            for name in ("token_logprobs", "entropy", "topk_logprobs", "topk_indices"):
+                if name in out:
+                    res[name][local_i, k:valid_r] = (
+                        out[name][local_i, :valid_r-k].to(student_device)
+                    )
 
         if offloaded:
             teacher_model.to("cpu")
@@ -271,6 +302,8 @@ class MultiTeacherPool:
         """
         Routes each sample in `rollout` to its domain-matched teacher (`math`, `code`, `if`, or `default`)
         and reassembles `(B, R)` teacher token log-probabilities (plus optional `(B, R, K)` top-K tensors).
+        `score_mask` excludes student tokens already consumed by a teacher template
+        prefill, while every returned tensor retains the original response coordinates.
         """
         import torch
 
@@ -278,6 +311,7 @@ class MultiTeacherPool:
         bsz, r_len = rollout.response_ids.shape
         all_lp = torch.zeros((bsz, r_len), dtype=torch.float32, device=student_device)
         all_ent = torch.zeros((bsz, r_len), dtype=torch.float32, device=student_device)
+        all_score_mask = rollout.loss_mask.clone()
         all_tk_lp: Optional[torch.Tensor] = None
         all_tk_idx: Optional[torch.Tensor] = None
 
@@ -309,6 +343,8 @@ class MultiTeacherPool:
             idx_t = torch.tensor(idxs, dtype=torch.long, device=student_device)
             all_lp[idx_t] = sub["token_logprobs"]
             all_ent[idx_t] = sub["entropy"]
+            if "score_mask" in sub:
+                all_score_mask[idx_t] = sub["score_mask"]
             if "topk_logprobs" in sub:
                 k_dim = sub["topk_logprobs"].shape[-1]
                 if all_tk_lp is None:
@@ -320,6 +356,7 @@ class MultiTeacherPool:
         result: Dict[str, torch.Tensor] = {
             "token_logprobs": all_lp,
             "entropy": all_ent,
+            "score_mask": all_score_mask,
         }
         if all_tk_lp is not None and all_tk_idx is not None:
             result["topk_logprobs"] = all_tk_lp

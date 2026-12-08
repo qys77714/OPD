@@ -1,8 +1,8 @@
 # Two RTX 4090 GPUs: student on cuda:0, three specialist teachers on cuda:1.
 # Student: Qwen3-4B with LoRA (r=64, alpha=128) and chunked lm_head.
-# Teachers: Thinking-2507 in bf16; X-Coder-8B and Instruct-2507 in 8-bit.
-# The 8-bit setting reduces measured token-logprob error relative to NF4.
-# Check combined resident memory and scoring headroom for the chosen batch lengths.
+# Teachers: Thinking-2507 and Instruct-2507 in bf16; X-Coder-8B in 4-bit NF4.
+# cuda:1 measured peak <=21.64 GiB for 9 rollouts, prompt/response caps 1024, scoring MB=2.
+# See docs/TEACHER_BOUNDARY_RECHECK.md for timings and memory accounting.
 model:
   student_model_name_or_path: "Qwen/Qwen3-4B"
   dtype: "bfloat16"
@@ -22,13 +22,13 @@ model:
       model_name_or_path: "IIGroup/X-Coder-RL-Qwen3-8B"
       backend: "local_hf"
       device: "cuda:1"
-      quantization: "8bit"
+      quantization: "4bit"
       enable_thinking: true
     if:
       model_name_or_path: "Qwen/Qwen3-4B-Instruct-2507"
       backend: "local_hf"
       device: "cuda:1"
-      quantization: "8bit"
+      quantization: null
       enable_thinking: false
 
 data:
@@ -48,6 +48,7 @@ algorithm:
   gap_aware_budget: true
   student_reward_refresh: true
   inner_ppo_epochs: 2
+  max_sample_weight: 4.0
   teacher_reference_scores:
     math: 0.81
     code: 0.63

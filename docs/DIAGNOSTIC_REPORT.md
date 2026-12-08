@@ -1,5 +1,7 @@
 # Qwen3-4B MOPD 实证诊断报告
 
+后续勘误：[教师边界修复复测](TEACHER_BOUNDARY_RECHECK.md) 修复了 Thinking 模板 prefill 与 response 的重复拼接，以及教师 prompt 被学生实际长度误裁的问题。本文保留首次诊断的历史测量；math 的 `-26.60 nats` 已确认来自重复边界，修复后消失。当前教师配置以复测报告为准。
+
 诊断使用本地下载模型、现有 checkpoint 和 benchmark 数据。快速生成诊断对每个模型、每个域抽取 10 条，设置 `max_new_tokens=512`；它适合查截断和输出格式，不能代替 Math500/LiveCodeBench 的正式分数，因为正式推理上限为 2048–3072。模板与 logprob 检查另使用 3 条真实 rollout（每域 1 条）。量化误差是在真实参考响应 token 上测得，每个量化教师各抽 1 条。
 
 ## 1. Chat template 与教师打分前缀

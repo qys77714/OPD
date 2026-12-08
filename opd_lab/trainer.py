@@ -131,6 +131,7 @@ class OPDExperimentTrainer:
                 dtype_str=cfg.model.dtype,
                 attn_implementation=cfg.model.attn_implementation,
                 fallback_ref_model=self.ref_model,
+                max_prompt_length=cfg.data.max_prompt_length,
             )
         elif cfg.algorithm.name in ("opsd", "dapd"):
             self.teacher_pool = MultiTeacherPool(
@@ -139,6 +140,7 @@ class OPDExperimentTrainer:
                 dtype_str=cfg.model.dtype,
                 attn_implementation=cfg.model.attn_implementation,
                 fallback_ref_model=self.ref_model,
+                max_prompt_length=cfg.data.max_prompt_length,
             )
 
         # Optimizer & Scheduler
@@ -347,6 +349,9 @@ class OPDExperimentTrainer:
             teacher_lp_tensor = t_out["token_logprobs"]
             teacher_topk_lp = t_out.get("topk_logprobs")
             teacher_topk_idx = t_out.get("topk_indices")
+            # Template-prefilled response tokens have no teacher target. Exclude
+            # them both initially and in refreshed advantages/global token counts.
+            mask_np = mask_np * t_out["score_mask"].detach().cpu().numpy()
 
             # Optional Open-MOPD Cross-Teacher Disagreement Probe
             if (

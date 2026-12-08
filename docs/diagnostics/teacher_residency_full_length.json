@@ -1,0 +1,76 @@
+{
+  "double_int8": {
+    "device": "cuda:1",
+    "batch_size": 9,
+    "prompt_lengths": [
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "max_prompt_length": 1024,
+    "response_len": 1024,
+    "full_prompt_stress": true,
+    "scoring_micro_batch_size": 2,
+    "repetitions": 3,
+    "load_sec": 37.14202834200114,
+    "resident_allocated_gib": 20.39814853668213,
+    "resident_device_used_gib": 20.9866943359375,
+    "load_peak_allocated_gib": 20.466464042663574,
+    "score_peak_allocated_gib": 21.12676429748535,
+    "score_peak_reserved_gib": 21.2890625,
+    "external_device_memory_gib": 0.3870849609375,
+    "score_peak_device_used_upper_bound_gib": 21.6761474609375,
+    "step_times_sec": [
+      1.8595134234055877,
+      1.8602426517754793,
+      1.8620923347771168
+    ],
+    "median_step_sec": 1.8602426517754793,
+    "matmul8bitlt_warning_count": 4032,
+    "matmul8bitlt_warning_examples": [
+      "MatMul8bitLt: inputs will be cast from torch.bfloat16 to float16 during quantization"
+    ]
+  },
+  "bf16_if_nf4_code": {
+    "device": "cuda:1",
+    "batch_size": 9,
+    "prompt_lengths": [
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024,
+      1024
+    ],
+    "max_prompt_length": 1024,
+    "response_len": 1024,
+    "full_prompt_stress": true,
+    "scoring_micro_batch_size": 2,
+    "repetitions": 3,
+    "load_sec": 12.37636804394424,
+    "resident_allocated_gib": 20.649293899536133,
+    "resident_device_used_gib": 21.1663818359375,
+    "load_peak_allocated_gib": 20.649293899536133,
+    "score_peak_allocated_gib": 21.06248664855957,
+    "score_peak_reserved_gib": 21.1640625,
+    "external_device_memory_gib": 0.4730224609375,
+    "score_peak_device_used_upper_bound_gib": 21.6370849609375,
+    "step_times_sec": [
+      1.6767917647957802,
+      1.6782294372096658,
+      1.6832144185900688
+    ],
+    "median_step_sec": 1.6782294372096658,
+    "matmul8bitlt_warning_count": 0,
+    "matmul8bitlt_warning_examples": []
+  }
+}
