@@ -37,10 +37,11 @@ class MultiTeacherPool:
         fallback_ref_model: Optional[Any] = None,
     ) -> None:
         import torch
-        from transformers import AutoModelForCausalLM
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
         self.specs = dict(teacher_specs)
         self.tokenizer = tokenizer
+        self.tokenizers: Dict[str, Any] = {}
         self.fallback_ref_model = fallback_ref_model
         self.models: Dict[str, Any] = {}
 
@@ -57,6 +58,17 @@ class MultiTeacherPool:
             if spec.backend != "local_hf":
                 continue
             resolved_t_path = resolve_model_path(spec.model_name_or_path)
+            teacher_tokenizer = AutoTokenizer.from_pretrained(
+                resolved_t_path, trust_remote_code=True
+            )
+            # Token IDs from the student rollout can only be scored directly when the
+            # teacher uses the same vocabulary mapping. Chat templates may differ.
+            if teacher_tokenizer.get_vocab() != tokenizer.get_vocab():
+                raise ValueError(
+                    f"Teacher '{domain}' tokenizer vocabulary is incompatible with the student; "
+                    "exact response token IDs cannot be scored."
+                )
+            self.tokenizers[domain] = teacher_tokenizer
             cache_key = f"{resolved_t_path}::{spec.device or 'auto'}::{spec.quantization or 'bf16'}"
             if cache_key not in loaded_by_path:
                 is_offload = bool(spec.device and spec.device.startswith("cpu_offload"))
@@ -141,8 +153,39 @@ class MultiTeacherPool:
             teacher_model.to(exec_dev)
 
         t_dev = next(teacher_model.parameters()).device
-        sub_ids = rollout.input_ids[indices].to(t_dev)
-        sub_attn = rollout.attention_mask[indices].to(t_dev)
+        teacher_tokenizer = self.tokenizers.get(spec.domain, self.tokenizer)
+        prompt_lists: List[List[int]] = []
+        max_prompt = max(rollout.prompt_lengths[i] for i in indices)
+        for i in indices:
+            prompt_ids = apply_qwen_chat_template(
+                teacher_tokenizer,
+                rollout.examples[i].build_student_messages(),
+                enable_thinking=spec.enable_thinking,
+                add_generation_prompt=True,
+            )
+            prompt_lists.append(prompt_ids[-max_prompt:])
+
+        response_ids = rollout.response_ids[indices]
+        response_attn = rollout.loss_mask[indices].to(rollout.attention_mask.dtype)
+        prompt_width = max(len(ids) for ids in prompt_lists)
+        pad_id = teacher_tokenizer.pad_token_id
+        if pad_id is None:
+            pad_id = teacher_tokenizer.eos_token_id
+        sub_ids = torch.full(
+            (len(indices), prompt_width + response_ids.shape[1]),
+            int(pad_id),
+            dtype=rollout.input_ids.dtype,
+            device=t_dev,
+        )
+        sub_attn = torch.zeros_like(sub_ids)
+        for local_i, prompt_ids in enumerate(prompt_lists):
+            p_len = len(prompt_ids)
+            sub_ids[local_i, prompt_width - p_len : prompt_width] = torch.tensor(
+                prompt_ids, dtype=sub_ids.dtype, device=t_dev
+            )
+            sub_attn[local_i, prompt_width - p_len : prompt_width] = 1
+        sub_ids[:, prompt_width:] = response_ids.to(t_dev)
+        sub_attn[:, prompt_width:] = response_attn.to(t_dev)
         r_len = rollout.response_ids.shape[1]
 
         out = forward_response_logprobs_microbatched(

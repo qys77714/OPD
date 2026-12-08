@@ -1,0 +1,331 @@
+{
+  "max_new_tokens": 512,
+  "sample_size": 10,
+  "seed": 20261208,
+  "models": {
+    "StudentInit": {
+      "math500": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 1.0,
+        "failures": [
+          {
+            "id": "math_0",
+            "length": 512,
+            "text": "<think>\nOkay, so I need to convert the rectangular coordinate (0, 3) to polar coordinates. Hmm, polar coordinates are given as (r, θ), right? Where r is the distance from the origin to the point, and θ is the angle made with the positive x-axis. \n\nFirst, I remember that to find r, I can use the formula r = √(x² + y²). Let me check that. Yeah, because in rectangular coordinates, x and y are the horizontal and vertical distances from the origin, so the distance r would be the hypotenuse of a right triangle with legs x and y. So plugging in x = 0 and y = 3, that would be r = √(0² + 3²) = √(0 + 9) = √9 = 3. Okay, so r is 3. That seems straightforward.\n\nNow, for θ, the angle. The formula for θ is arctangent of y over x, so θ = arctan(y/x). But wait, I need to be careful here because arctan only gives me values between -π/2 and π/2, but since we're dealing with polar coordinates, θ should be between 0 and 2π. Also, since the point (0, 3) is on the positive y-axis, I should think about where that is in terms of angles.\n\nLet me recall the quadrants. The point (0, 3) is on the positive y-axis, which is 90 degrees from the positive x-axis. In radians, that's π/2. But let me verify using the arctangent formula. If I plug in x = 0 and y = 3, then θ = arctan(3/0). Wait, 3 divided by 0 is undefined. Hmm, so arctan(y/x) would be undefined here because x is 0. That makes sense because the tangent of θ is y/x, but when x is 0, the angle is either π/2 or 3π/2 depending on the sign of y. But since y is positive here, it's π/2. \n\nBut let me think again. If x is 0 and y is positive, the point is straight up along the y-axis, so the angle should be π/2 radians. So θ is π/2. \n\nBut"
+          }
+        ]
+      },
+      "code": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 1.0,
+        "failures": [
+          {
+            "id": "lcb_3692",
+            "length": 512,
+            "text": "<think>\nOkay, I need to solve this problem where I have to find the shortest substring in s that matches a pattern p which contains exactly two '*' characters. The '*' can match any sequence of zero or more characters. And if there's no such substring, return -1. Let's think about how to approach this.\n\nFirst, I remember that the problem is similar to wildcard matching, but with two stars. But since there are exactly two stars, maybe there's a way to process the pattern in a way that handles those two stars.\n\nLet me think about the pattern. The pattern has two stars. Let's say the pattern is split into parts by the stars. For example, if the pattern is \"ba*c*ce\", then splitting on the stars gives [\"ba\", \"ce\"], but wait, the first star is after 'ba', then the second star is before 'ce'. So the pattern is structured as: first part (before first *), then any sequence (from first * to second *), then the second part (after second *). But the two stars can be in any positions, but the pattern must match the substring in s.\n\nSo for a substring in s to match p, it must start with the first part of the pattern, then have any characters (including none) between the first and second star, then the second part of the pattern. But how do I check that?\n\nAlternatively, maybe I can split the pattern into three parts: the part before the first *, the part between the two stars, and the part after the second *. Wait, but the two stars can be in any positions. So for example, the pattern could be like \"a**b\", which would split into parts before first *, between the two stars (which is empty), and after the second *.\n\nBut since there are exactly two stars, the pattern can be split into three parts: part1, part2, part3. The first * is between part1 and part2, and the second * is between part2 and part3. So the entire pattern is part1 + * + part2 + * + part3. So for a substring in s to match, it must start with part1, then have any characters (including none) between part1 and part2, then part2, then any characters (including none) between part2 and part3, then part3. But wait, the two * are in the pattern. So the entire pattern is part1 followed by any sequence (from the first"
+          }
+        ]
+      },
+      "ifeval": {
+        "n": 10,
+        "accuracy": 0.6,
+        "tokens_mean": 279.6,
+        "cap_hit_rate": 0.1,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "if_0",
+            "length": 354,
+            "text": "Raymond III Count of Tripoli was a prominent figure in the Crusader states during the 12th century He was the son of Raymond II Count of Tripoli and his wife Sybilla of Antioch He was born in 1073 and died in 1129 He was a key leader in the Crusader states and played a significant role in the defense of the Crusader territories against Muslim forces\n\n*highlighted section part 1*  \nRaymond III was known for his leadership and military skills He was a skilled commander and was responsible for the defense of Tripoli and other Crusader strongholds He was also involved in the political affairs of the Crusader states and worked closely with other nobles to maintain stability in the region\n\n*highlighted section part 2*  \nRaymond III was a patron of the Church and supported the construction of religious buildings in the Crusader territories He was also involved in the administration of the Crusader states and helped to organize the military and civil affairs of the region He was known for his ability to negotiate and maintain alliances with both Christian and Muslim leaders\n\n*highlighted section part 3*  \nRaymond III died in 1129 while on a campaign against the Muslim forces He was succeeded by his son Raymond IV Count of Tripoli His death marked the end of an era for the Crusader states and had a significant impact on the political landscape of the region His legacy is remembered as one of the most important leaders of the Crusader states\n\nRaymond III Count of Tripoli is remembered as a strong and capable leader who played a crucial role in the defense and administration of the Crusader states His contributions to the Crusader cause are still recognized and studied by historians today<|im_end|>"
+          },
+          {
+            "id": "if_6",
+            "length": 321,
+            "text": "PARAGRAPH 1  \nTHE SENTENCE \"IF THE LAW IS BAD, YOU SHOULD NOT FOLLOW IT\" IS A CLEAR AND DIRECT STATEMENT THAT CHALLENGES THE MORALITY OF LEGAL OBEISANCE. IT IMPLIES THAT LEGISLATION MAY BE UNJUST AND THAT INDIVIDUALS HAVE A RESPONSIBILITY TO RECOGNIZE AND REJECT SUCH LAWS. HOWEVER, THIS STATEMENT CAN BE INTERPRETED AS A FORM OF ANARCHY OR REBELLION, WHICH MAY CONTRADICT THE FOUNDATION OF LEGAL SYSTEMS THAT ARE SUPPOSED TO BE FOLLOWED BY CITIZENS. THE USE OF \"SHOULD NOT\" SUGGESTS A MORAL IMPOSITION THAT MAY NOT BE ACCEPTABLE IN ALL CULTURAL OR POLITICAL CONTEXTS.\n\nPARAGRAPH 2  \nTHE SENTENCE LACKS A CLEAR DEFINITION OF WHAT CONSTITUTES A \"BAD\" LAW, WHICH LEAVES IT VAGUE AND OPEN TO INTERPRETATION. THIS AMBIGUITY CAN LEAD TO CONFLICTS IN HOW DIFFERENT PEOPLE OR GROUPS PERCEIVE THE MORALITY OF LEGISLATION. ADDITIONALLY, THE SENTENCE DOES NOT ADDRESS THE CONSEQUENCES OF NON-COMPLIANCE, WHICH MAY RESULT IN LEGAL OR SOCIAL REPRISALS. WHILE IT PROMOTES MORAL REASONING, IT MAY ALSO ENCOURAGE DISOBEDIENCE THAT IS NOT ALWAYS JUSTIFIED OR ACCEPTABLE WITHIN THE FRAMEWORK OF A DEMOCRATIC SOCIETY.<|im_end|>"
+          },
+          {
+            "id": "if_7",
+            "length": 455,
+            "text": "\"MATTHIAS ALGIERS  \nPROFESSIONAL SUMMARY  \nDYNAMIC AND RESULTS-ORIENTED INDUSTRIAL ENGINEER WITH OVER 10 YEARS OF EXPERIENCE IN PROCESS OPTIMIZATION, QUALITY MANAGEMENT, AND CROSS-FUNCTIONAL TEAM LEADERSHIP. PROVEN TRACK RECORD IN IMPROVING OPERATIONAL EFFICIENCY AND DRIVING INNOVATIVE SOLUTIONS IN MANUFACTURING ENVIRONMENTS.  \n\nKEY ABILITIES  \nEXPERT IN SIX SIGMA AND ISO STANDARDS  \nSKILLED IN DATA ANALYSIS AND PROCESS AUDITS  \nPROVEN CAPABILITY IN PROJECT MANAGEMENT AND STAKEHOLDER COMMUNICATION  \nEXCELLENT IN TEAM COORDINATION AND PROBLEM SOLVING  \nCOMMITTED TO CONTINUOUS IMPROVEMENT AND SAFETY CONSCIOUS PRACTICES  \n\nWORK EXPERIENCE  \nINDUSTRIAL ENGINEER, MANUFACTURING COMPANY (2015 – PRESENT)  \n- LEAD CROSS-FUNCTIONAL TEAMS TO IMPLEMENT SIX SIGMA PROJECTS THAT REDUCED DEFECT RATES BY 25%  \n- DEVELOPED AND MAINTAINED QUALITY MANAGEMENT SYSTEMS TO ENSURE COMPLIANCE WITH ISO 9001 STANDARDS  \n- CONDUCTED REGULAR PROCESS AUDITS AND PROVIDED TRAINING TO STAFF ON CONTINUOUS IMPROVEMENT TECHNIQUES  \n- COORDINATED WITH SUPPLIERS TO IMPROVE SUPPLY CHAIN EFFICIENCY AND REDUCE COSTS  \n\nQUALIFICATIONS  \n- BACHELOR OF ENGINEERING IN MECHANICAL ENGINEERING  \n- CERTIFIED SIX SIGMA BLACK BELT  \n- PROFESSIONAL MEMBERSHIP IN ASME AND ISO ORGANIZATIONS  \n\nEDUCATION  \nUNIVERSITY OF HOLLAND, BACHELOR OF ENGINEERING IN MECHANICAL ENGINEERING (2011 – 2015)  \n\nSKILLS  \n- PROCESS OPTIMIZATION  \n- QUALITY ASSURANCE  \n- DATA ANALYSIS  \n- PROJECT MANAGEMENT  \n- TEAM LEADERSHIP  \n- CONTINUOUS IMPROVEMENT  \n- SAFETY MANAGEMENT  \n- ISO STANDARDS  \n- CROSS-FUNCTIONAL COORDINATION\"<|im_end|>"
+          }
+        ]
+      }
+    },
+    "VanillaMOPD_100": {
+      "math500": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "math_0",
+            "length": 512,
+            "text": "胜任\nOkay, let's convert the point (0, 3) from rectangular coordinates to polar coordinates. First, I remember that polar coordinates are given by (r, θ) where r is the distance from the origin to the point, and θ is the angle measured from the positive x-axis to the line connecting the origin to the point.\n\nThe formulas to convert from rectangular (x, y) to polar (r, θ) are:\nr = √(x² + y²)\nθ = arctan(y/x) (but we have to be careful with the quadrant)\n\nSo, let's start with x = 0 and y = 3. First, let's calculate r. Plugging into the formula: r = √(0² + 3²) = √(0 + 9) = √9 = 3. That's straightforward, r is 3.\n\nNow, θ. The formula is arctan(y/x). But x is 0 here, so we have arctan(3/0). Hmm, 3 divided by 0 is undefined, which means the tangent is approaching infinity. I remember that tan(π/2) is undefined (infinite) and tan(π/2) is the angle where the line is vertical. So, since the point (0, 3) is on the positive y-axis, the angle θ should be π/2 radians.\n\nLet me verify. In the coordinate system, the positive x-axis is 0 radians, positive y-axis is π/2 radians, negative x-axis is π radians, negative y-axis is 3π/2 radians. So (0, 3) is 3 units up the y-axis, so angle is π/2.\n\nWait, but let's make sure we're not missing anything. The formula θ = arctan(y/x) is only the principal value, but when x=0, we have to consider the quadrant. Since x=0 and y=3 is positive, the point is in the positive y-axis, which is the first quadrant? Wait, no, the quadrants are defined for x and y being positive or negative. The positive y-axis is a boundary between the first and second quadrants, but in terms of angles, we just say it's π/2.\n\nLet me recall: in polar coordinates, θ is measured from the positive x-axis, counterclockwise. So the positive"
+          }
+        ]
+      },
+      "code": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "lcb_3692",
+            "length": 512,
+            "text": " emploi\nOkay, let's tackle this problem. So, we need to find the shortest substring in s that matches the pattern p, which has exactly two '*' characters. The '*' matches any sequence of zero or more characters, including none. And we have to return the length of the shortest such substring. If there's none, return -1.\n\nFirst, let's understand the pattern. The pattern has two '*'s. Let's call them the first star and the second star. The pattern is of the form: [prefix] * [middle] * [suffix], where prefix is the part before the first star, middle is between the two stars, and suffix is after the second star. But wait, the pattern could have the first star at the beginning, or the second star at the end, or both in the middle.\n\nBut the key is that the pattern must be matched by a substring of s, which means that the substring must start with the prefix (after the first star), then have any characters (the middle part), then the suffix (after the second star). But the middle part is matched by the second star, which is any sequence.\n\nWait, no. The pattern is a string with two '*'s. So, for example, in example 1, p is \"ba*c*ce\". So the pattern is: 'ba' followed by a star (matches any characters), then 'c' followed by a star (matches any characters), then 'e'. So the substring in s must start with 'ba', then have some characters (possibly none) between the first star and the second star, then 'c' followed by some characters (possibly none) and then 'e'.\n\nWait, but the pattern is: the first star is the first occurrence of '*', and the second star is the second occurrence. So the pattern is divided into three parts: before the first star, between the two stars, and after the second star. Let's denote:\n\n- prefix: the part before the first star (p[0:i])\n- middle: the part between the two stars (p[i+1:j])\n- suffix: the part after the second star (p[j+1:])\n\nBut the middle part is matched by the second star, which is any sequence. So the substring in s must start with prefix, then have any characters (including none) for the middle part, then the suffix.\n\nBut wait, the first star matches any sequence, so the part after the first star in the pattern is the middle"
+          }
+        ]
+      },
+      "ifeval": {
+        "n": 10,
+        "accuracy": 0.7,
+        "tokens_mean": 294.9,
+        "cap_hit_rate": 0.2,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "if_6",
+            "length": 299,
+            "text": "PARAGRAPH X  \nTHE SENTENCE \"IF THE LAW IS BAD, YOU SHOULD NOT FOLLOW IT\" IS A FLAWED AND INCOMPLETE STATEMENT. IT ASSUMES A MORAL RIGHT TO DISREGARD LAW BASED ON ITS BADNESS WITHOUT PROVIDING A CLEAR STANDARD FOR WHAT CONSTITUTES A BAD LAW. THIS LACKS A DEFINITIVE CRITERION FOR EVALUATING LAW, LEAVING ROOM FOR SUBJECTIVE INTERPRETATION AND POTENTIAL ABUSE. IT ALSO IGNORES THE INSTITUTIONAL AND SOCIETAL CONTEXT IN WHICH LAW OPERATES, WHICH IS CRUCIAL FOR DETERMINING ITS VALIDITY AND MORALITY.  \n\nPARAGRAPH Y  \nTHE SENTENCE FAILS TO ADDRESS THE COMPLEXITY OF LEGAL SYSTEMS AND THE ROLE OF JUDICIAL REVIEW, WHICH ARE ESSENTIAL IN DECREASING THE BADNESS OF LAW. IT SIMPLISTICALLY REQUIRES A PERSON TO DISREGARD LAW BASED ON A SINGLE JUDGMENT OF BADNESS, WHICH IS NOT A FEASIBLE OR REASONABLE STANDARD IN A DEMOCRATIC SOCIETY. FURTHERMORE, IT DOES NOT ACCOUNT FOR THE FACT THAT LAW IS OFTEN A PRODUCT OF SOCIETAL VALUES AND MAY BE BAD IN A MORAL SENSE BUT STILL FUNCTIONAL OR NECESSARY FOR ORDER. THIS SENTENCE IS UNWARRANTED AND UNINFORMED IN ITS MORAL CLAIM.<|im_end|>"
+          },
+          {
+            "id": "if_7",
+            "length": 441,
+            "text": "\"MATTHIAS ALGIERS  \nPROFESSIONAL SUMMARY:  \nDYNAMIC AND RESULTS-ORIENTED INDUSTRIAL ENGINEER WITH OVER 10 YEARS OF EXPERIENCE IN PROCESS OPTIMIZATION, SYSTEM DESIGN, AND CROSS-FUNCTIONAL TEAM LEADERSHIP. COMMITTED TO INNOVATION AND SUSTAINABLE SOLUTIONS.  \n\nKEY ABILITIES:  \n- STRONG ANALYTICAL SKILLS IN DATA-DRIVEN DECISION MAKING  \n- EXCELLENT COMMUNICATION AND PROJECT MANAGEMENT CAPABILITIES  \n- DEEP EXPERTISE IN PLANT DESIGN AND OPERATIONAL EFFICIENCY  \n- PROVEN SUCCESS IN REDUCING COSTS AND INCREASING PRODUCTION OUTPUT  \n- FLUENT IN ENGLISH AND FRENCH, WITH A BACHELOR'S DEGREE IN MECHANICAL ENGINEERING FROM UNIVERSITY OF LUXEMBOURG  \n\nWORK EXPERIENCE:  \nSUSTAINABLE INDUSTRIES SOLUTIONS, LUXEMBOURG  \nINDUSTRIAL ENGINEER, 2015 – PRESENT  \n- LEAD PROJECTS TO IMPROVE ENERGY EFFICIENCY AND REDUCE WASTE IN MANUFACTURING PLANTS  \n- DEVELOPED AND IMPLEMENTED NEW PROCESS FLOW DIAGRAMS THAT INCREASED OUTPUT BY 15%  \n- COORDINATED WITH CROSS-DEPARTMENTAL TEAMS TO ENSURE TIMELY DELIVERY AND QUALITY CONTROL  \n\nTECHNICAL SKILLS:  \n- CAD, ANSYS, MATLAB, AND SIMULINK  \n- PROFESSIONAL KNOWLEDGE OF ISO STANDARDS AND SAFETY REGULATIONS  \n- EXPERIENCE WITH PLANT SIMULATION AND CONTROL SYSTEMS  \n\nEDUCATION:  \nBACHELOR OF ENGINEERING IN MECHANICAL ENGINEERING, UNIVERSITY OF LUXEMBOURG, 2012 – 2015  \n\nCERTIFICATIONS:  \n- PMP PROJECT MANAGEMENT CERTIFICATION, 2018  \n- ISO 9001:2015 QUALITY MANAGEMENT SYSTEM CERTIFICATION, 2019  \n\nREFERENCES: AVAILABLE ON REQUEST\"<|im_end|>"
+          },
+          {
+            "id": "if_9",
+            "length": 512,
+            "text": "Subject: Invitation to a Critical Meeting on Correlated Trends and Experiencing Growth  \n\nDear [Participant Name] and Team Members,  \n\nWe are writing to formally invite you to a crucial meeting that will take place on [Date] at [Time] in [Location] or via [Virtual Platform] depending on your availability. This meeting is designed to address the current challenges we are experiencing and to explore opportunities that are correlated with our strategic goals for the coming quarter. We believe that your insights and expertise are essential to shaping the direction of our initiatives and to ensuring that we remain aligned with the evolving market landscape.  \n\nThe purpose of this meeting is to discuss the correlated trends that are currently impacting our industry and to identify how we can leverage these trends to enhance our performance and deliver value to our stakeholders. We are experiencing a shift in customer behavior and a growing demand for innovative solutions that are both scalable and sustainable. These changes are not isolated but are part of a broader pattern that we must understand and respond to effectively.  \n\nWe have prepared a detailed agenda that includes a review of recent data showing the correlated impact of market fluctuations on our key metrics. We will also explore the experiences of our competitors and how they are adapting to similar challenges. This will provide us with a clearer picture of what is working and what is not in our current strategy.  \n\nWe are experiencing a heightened level of uncertainty in the market and we recognize that this is a critical time to align our efforts and to ensure that we are not only reacting but also proactively shaping the future. Our goal is to foster a collaborative environment where every voice is heard and every idea is considered. We believe that by coming together and sharing our experiences we can develop a more robust and resilient plan that will help us navigate the upcoming challenges.  \n\nPlease note that this meeting is not optional. It is a necessary step in our journey to maintain momentum and to ensure that we are not missing any key opportunities that are correlated with our long-term vision. We have already begun to see the effects of these trends in our operations and we are committed to addressing them head-on.  \n\nWe encourage you to attend and to bring any thoughts or concerns you may have. Your participation is vital to the success of this meeting and to the future of our team. We will also provide a follow-up summary of the discussion and any action items that arise from the meeting.  \n\nWe are experiencing a growing need for transparency and collaboration and we are confident that this meeting will be a turning point in our ability to move forward with clarity and confidence."
+          }
+        ]
+      }
+    },
+    "OpenMOPD_Full_100": {
+      "math500": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 1.0,
+        "failures": [
+          {
+            "id": "math_0",
+            "length": 512,
+            "text": "<think>\nOkay, let's see. I need to convert the point (0, 3) from rectangular coordinates to polar coordinates. Hmm, polar coordinates are given by (r, θ), where r is the distance from the origin, and θ is the angle from the positive x-axis.\n\nFirst, I remember the formulas for conversion. The radius r is calculated using the Pythagorean theorem: r = √(x² + y²). So here, x is 0 and y is 3. Let's plug those in: r = √(0² + 3²) = √(0 + 9) = √9 = 3. So r is 3. That seems straightforward.\n\nNow for the angle θ. The formula for θ is arctangent of y over x, so θ = arctan(y/x). But wait, x is 0 here. Arctan(3/0)... Hmm, 3 divided by 0 is undefined, right? So arctan(y/x) when x is 0 would be arctan(∞), which is π/2. Because tan(π/2) is undefined, but approaching from the left, it goes to positive infinity. Since the point (0, 3) is on the positive y-axis, the angle should be π/2 radians.\n\nLet me verify. In polar coordinates, (r, θ) = (3, π/2). Let's check if converting back gives (0, 3). The x-coordinate is r cos θ = 3 cos(π/2) = 3 * 0 = 0. The y-coordinate is r sin θ = 3 sin(π/2) = 3 * 1 = 3. Yep, that's correct.\n\nWait, but sometimes there's a consideration for the quadrant. Since x = 0 and y = 3, the point is on the positive y-axis, so θ is π/2. The angle θ is between 0 and 2π, so π/2 is within that range. There's no need to add 2π or subtract anything here.\n\nAnother way to think about it: in the unit circle, the point (0, 1) is at θ = π/2, so scaling by 3, it's still π/2. So that makes sense.\n\nI don't think there's any ambiguity here"
+          }
+        ]
+      },
+      "code": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 1.0,
+        "failures": [
+          {
+            "id": "lcb_3692",
+            "length": 512,
+            "text": "<think>\nOkay, let's try to solve this problem. The task is to find the shortest substring in s that matches a pattern p with exactly two '*' characters. The '*' can match any sequence of zero or more characters, including empty. So, the pattern has two stars, which means the pattern can be split into three parts: before the first star, between the two stars, and after the second star. \n\nFirst, let's think about the structure of the pattern. Let's denote the pattern as p = A * B * C, where A is the part before the first *, B is between the two *, and C is after the second *. Wait, no, since there are two stars, the pattern is split into three parts: the part before the first *, the part between the two stars, and the part after the second star. For example, in the first example, p = \"ba*c*ce\" is split into A = \"ba\", B = \"c\", C = \"ce\". So the pattern must match a substring of s where:\n\n- The substring starts with A (so the first part of the pattern is matched)\n- Then there's a sequence (could be empty) of characters (the first *)\n- Then the substring must contain B (the part between the two stars)\n- Then a sequence (could be empty) of characters (the second *)\n- Then the substring ends with C (the part after the second star)\n\nSo, the total length of the matching substring would be len(A) + len(B) + len(C) + (length of first * sequence) + (length of second * sequence). But since we want the shortest possible, we need to minimize the total length. The shortest would be when both * sequences are zero length, so the total length is len(A) + len(B) + len(C). But we need to check if there's a substring in s that starts with A, then has B, then has C, with no extra characters in between.\n\nWait, but the pattern is \"A * B * C\", so the matching substring must be such that:\n\n- The substring starts with A (so the first part of the pattern)\n- Then there's any number of characters (the first *)\n- Then B (the part between the two stars)\n- Then any number of characters (the second *)\n- Then C (the part after the second star)\n\nSo the matching substring must be of the form: A + X + B + Y + C, where"
+          }
+        ]
+      },
+      "ifeval": {
+        "n": 10,
+        "accuracy": 0.6,
+        "tokens_mean": 346.9,
+        "cap_hit_rate": 0.2,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "if_5",
+            "length": 216,
+            "text": "* \"You look absolutely stunning, by the way,\" the person in the ball gown says, adjusting their tiara with a smile. \"I can't wait to see you at the event—this is going to be a night to remember.\"  \n* The person in sweats chuckles, rolling their shoulders. \"I know, I'm not the most formal, but I'm still going to be there. It's about the experience, not the outfit.\"  \n* \"You're right,\" the ballgown-wearer replies, glancing at the event's invitation. \"It's not just about the dress, it's about the people and the moment. I'm glad you're coming with me.\"  \n\n* The conversation flows naturally, highlighting the contrast in style while emphasizing shared excitement and camaraderie.  \n* The dialogue is concise, with each line contributing to the overall tone of confidence and mutual respect.  \n* The structure adheres to the user's request for exactly three bullet points in markdown format, with each point containing a distinct, meaningful exchange.<|im_end|>"
+          },
+          {
+            "id": "if_6",
+            "length": 417,
+            "text": "PARAGRAPH 1  \nTHE SENTENCE \"IF THE LAW IS BAD, YOU SHOULD NOT FOLLOW IT\" IS A FLAWED STATEMENT IN LOGICAL AND MORAL TERMS. IT ASSUMES A DIRECT CAUSAL RELATIONSHIP BETWEEN THE QUALITY OF LAWS AND THE MORAL OBLIGATION TO OBEY THEM, WHICH IS NOT NECESSARILY VALID. THE STATEMENT FAILS TO CONSIDER THE CONTEXT IN WHICH LAWS ARE ENACTED, INCLUDING THE INTENT OF LEGISLATORS, THE CULTURAL OR HISTORICAL BACKGROUND, AND THE INHERENT COMPLEXITY OF SOCIETAL RULES. IT ALSO IGNORES THE DIFFERENCE BETWEEN LEGAL OBLIGATION AND MORAL RIGHT, WHICH CAN BE DISTINCT AND INDEPENDENT. THIS OVERSIMPLIFICATION CAN LEAD TO HARMFUL CONCLUSIONS, SUCH AS JUSTIFYING REBELLION OR DISOBEDIENCE WITHOUT A THOROUGH UNDERSTANDING OF THE LEGAL SYSTEM.\n\nPARAGRAPH 2  \nTHE SENTENCE \"IF THE LAW IS BAD, YOU SHOULD NOT FOLLOW IT\" IS A VAGUE AND UNCONSTRUCTIVE CLAIM THAT LACKS CLARITY ON WHAT CONSTITUTES A \"BAD\" LAW AND HOW TO DETERMINE IT. IT DOES NOT PROVIDE A MECHANISM FOR ASSESSING THE MORALITY OR JUSTICE OF LAWS, WHICH IS CRUCIAL FOR ANY ETHICAL OR POLITICAL ARGUMENT. FURTHERMORE, IT IMPLIES A DIRECT AND ABSOLUTE OBLIGATION TO REJECT LAWS, WHICH CAN BE UNWARRANTED IN MANY CONTEXTS, INCLUDING WHERE LAWS ARE INFLUENCED BY CONFLICTING VALUES OR WHERE REBELLION IS NOT A Viable Option. THIS SENTENCE, WHILE INTENTIONALLY MORAL, LACKS THE NUTRITION OF A DEEPER ETHICAL FRAMEWORK AND CAN BE MISUSED TO JUSTIFY EXTREME OR UNWARRANTED ACTIONS.<|im_end|>"
+          },
+          {
+            "id": "if_7",
+            "length": 431,
+            "text": "\"MATTHIAS ALGIERS  \nPROFESSIONAL SUMMARY:  \nDedicated and results-driven professional with a strong background in project management, strategic planning, and cross-functional collaboration. Adept at driving innovation and delivering high-impact solutions in dynamic environments.  \n\nKEY ABILITIES:  \n- STRATEGIC THINKING: Consistently aligns business goals with operational execution.  \n- TEAM LEADERSHIP: Motivates and guides diverse teams to achieve shared objectives.  \n- COMMUNICATION: Clear and effective communication across all levels of the organization.  \n- ANALYTICAL SKILLS: Utilizes data to inform decisions and optimize performance.  \n- ADAPTABILITY: Thrives in fast-paced, ever-changing environments.  \n\nPROFESSIONAL EXPERIENCE:  \nPROJECT MANAGER, XYZ CORPORATION (2018–Present)  \n- Led a team of 15 to deliver a $2M project on time and under budget, exceeding client expectations.  \n- Developed and implemented a new project management framework, reducing delays by 30%.  \n- Collaborated with cross-functional teams to align project goals with company strategy.  \n\nSTRATEGIC PLANNER, ABC INNOVATIONS (2015–2018)  \n- Designed and executed a 3-year strategic plan that increased market share by 15%.  \n- Conducted market research and competitor analysis to inform key business decisions.  \n- Built strong relationships with stakeholders to ensure alignment and support.  \n\nEDUCATION:  \nMASTER OF BUSINESS ADMINISTRATION, UNIVERSITY OF HAWAII (2014)  \n- Focus: Strategic Management and Organizational Leadership  \n\nSKILLS:  \n- Project Management  \n- Business Strategy  \n- Team Collaboration  \n- Data Analysis  \n- Leadership Development  \n\nREFERENCES: Available upon request.  \n\nNOTES:  \n- Strong background in both operational and strategic roles.  \n- Proven ability to lead and deliver in complex, high-stakes environments.  \n- Passion for continuous improvement and innovation.\"  \n\n\"  \n(Word count: 245; all capital words: 10, as requested)\"<|im_end|>"
+          }
+        ]
+      }
+    },
+    "MathTeacher": {
+      "math500": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "math_0",
+            "length": 512,
+            "text": "Okay, let's see. I need to convert the rectangular coordinate point (0, 3) to polar coordinates. Hmm, polar coordinates are (r, θ), right? Where r is the distance from the origin to the point, and θ is the angle made with the positive x-axis. \n\nFirst, I remember that r is calculated using the formula r = √(x² + y²). Let me check that. Yeah, because in rectangular coordinates, x and y are the legs of a right triangle, so the hypotenuse is r. So for the point (0, 3), x is 0 and y is 3. Let me plug those into the formula. \n\nr = √(0² + 3²) = √(0 + 9) = √9 = 3. Okay, so r is 3. That part seems straightforward.\n\nNow, the angle θ. I need to find the angle whose tangent is y/x, but wait, when x is 0, that's a problem because tangent of θ is y/x, which would be undefined (division by zero). So I need to think about where the point is. The point (0, 3) is on the positive y-axis. \n\nIn polar coordinates, the positive y-axis corresponds to θ = π/2 radians. Let me recall: the angle θ starts from the positive x-axis (0 radians) and goes counterclockwise. So 0 radians is along the x-axis, π/2 radians is up the y-axis, π radians is the negative x-axis, and 3π/2 radians is down the y-axis. \n\nSince (0, 3) is on the positive y-axis, θ should be π/2. Let me verify that. If θ is π/2, then in rectangular coordinates, x = r cos θ and y = r sin θ. Let's check: x = 3 cos(π/2) = 3 * 0 = 0, and y = 3 sin(π/2) = 3 * 1 = 3. Perfect, that's exactly the point (0, 3). \n\nWait, is there any other angle that could work? The problem says 0 ≤ θ < 2π, so θ has to be in that interval. Since π/2 is within [0, 2π), that's the"
+          }
+        ]
+      },
+      "code": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "lcb_3692",
+            "length": 512,
+            "text": "Okay, I need to solve this problem where I have to find the shortest substring in s that matches a pattern p which has exactly two asterisks. Each asterisk matches any sequence of zero or more characters. The empty substring is valid, so if the pattern is \"**\", the answer could be 0.\n\nFirst, let's understand the problem. The pattern has two '*'s. So, the pattern is split into three parts: before the first '*', between the two '*', and after the second '*'. For a substring of s to match p, it must have the form: [part1] + [any characters] + [part2] + [any characters] + [part3]. The two asterisks can match zero or more characters, so the entire substring must start with part1, then have some characters (possibly empty) that match the first asterisk, then part2, then some characters (possibly empty) that match the second asterisk, and then part3.\n\nBut note: the pattern p has exactly two stars. So, the pattern is like: [a] * [b] * [c], where a, b, c are strings (possibly empty).\n\nThe goal is to find the shortest substring in s that matches this pattern.\n\nConstraints: s and p can be up to 10^5 in length. So, the solution must be efficient, O(n) or O(n log n) at worst.\n\nLet me think about the approach.\n\nOne idea: since there are exactly two stars, we can try to split the pattern into three parts. For example, in p = \"ba*c*ce\", the parts would be \"ba\", \"c\", and \"ce\". But note: the pattern might have leading or trailing stars. For example, if p is \"*a*b\", then parts are \"\", \"a\", \"b\".\n\nWait, the pattern is given as a string with exactly two '*'s. So, the pattern has two asterisks. So, the pattern has three segments: the part before the first *, the part between the two *, and the part after the second *.\n\nLet me denote:\n- left_part = p[0:i] (from start to first *)\n- mid_part = p[i+1:j] (from first * to second *)\n- right_part = p[j+1:] (from second * to end)\n\nBut we need to find the positions of the two asterisks in p.\n\nActually, in the pattern p, the two asterisks are fixed. So"
+          }
+        ]
+      },
+      "ifeval": {
+        "n": 10,
+        "accuracy": 0.2,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "if_0",
+            "length": 512,
+            "text": "We are writing a 300+ word summary of the Wikipedia page for Raymond III, Count of Tripoli.\n The user specified: \n   - Do not use any commas.\n   - Highlight at least 3 sections that have titles in markdown format (using asterisks for bold? but note: the example says \"highlighted section part 1\" with asterisks around the text, so we'll do *text* for each highlighted section)\n   - The summary must be at least 300 words.\n\n However note: the instruction says \"highlight at least 3 sections that has titles in markdown format\". \n We are to write a summary and then in that summary we will have three parts that are highlighted (each as *text*).\n\n Important: We cannot use commas. So we must write in a way that avoids commas entirely.\n\n Steps:\n 1. Read the Wikipedia page (but since I don't have live access, I'll rely on my training data) to get the key points about Raymond III, Count of Tripoli.\n 2. Write a summary of at least 300 words without any commas.\n 3. Identify at least three sections that have titles (from the Wikipedia page) and write them in the summary as *highlighted section* (with asterisks for markdown bold? but the example says \"highlighted section part 1\" so we'll do *text* for each).\n\n However note: the user says \"highlight at least 3 sections that has titles in markdown format\". So we are to pick three titles from the page and write them in the summary as *title*.\n\n But the instruction says: \"for example *highlighted section part 1*\". So we are to output the highlighted sections as *text*.\n\n How to structure the summary without commas?\n   - We can use short sentences and connect with \"and\" or other conjunctions without commas.\n   - Avoid listing with commas by using \"and\" or rephrasing.\n\n Let me recall key facts about Raymond III, Count of Tripoli (from my knowledge):\n\n   Raymond III (c. 1130–1152) was a count of Tripoli in the Crusader states. He was the son of Raymond II and his wife. He became count after his father's death. He was a key figure in the Crusader states in the Levant. He was involved in the defense of the County of Tripoli against Muslim forces. He died in 1152.\n\n  "
+          },
+          {
+            "id": "if_1",
+            "length": 512,
+            "text": "Hmm, the user wants a Shakespearean-style itinerary for a Japan trip with a strict rule: no commas allowed. That's an interesting challenge! \n\nFirst I need to recall Shakespearean language features - iambic pentameter archaic words like \"thee\" \"thou\" and dramatic flair. But the no-comma rule means I must craft sentences that flow without punctuation breaks. Tricky!\n\nThe user seems like a literature lover planning travel. They probably want something fun and creative not just dry facts. Maybe they're tired of standard itineraries and crave artistic expression. \n\nI should cover key Japan spots: Tokyo Kyoto Osaka. Must include cultural highlights like temples gardens food. Shakespearean tone means using metaphors and poetic devices. \n\nBiggest challenge is avoiding commas while keeping sentences readable. I'll use short clauses connected by \"and\" or semicolons but wait no - the user said no commas so semicolons might be risky. Better stick to simple sentence structures with \"and\" only. \n\nLet me brainstorm phrases: \"In Tokyo's neon glow\" \"Kyoto's ancient paths\" \"Osaka's street markets\". Need verbs that sound Shakespearean - \"doth\" \"hath\" \"shines\". \n\nMust count syllables roughly for iambic rhythm but not too rigid since it's a response not a play. User said \"concisely\" so I'll keep it to 4-5 key locations. \n\nOh! Important - no commas means I cannot list items with commas. I'll use \"and\" to connect locations. Example: \"Visit Tokyo then Kyoto and Osaka\" but that's not very poetic. \n\nBetter structure: Start with a grand opening line. Then three location visits with activities. End with a hopeful closing. \n\n*scribbles mentally* \n\"O traveler bold embark on this quest\" \n\"First tread Tokyo's neon streets\" \n\"Then Kyoto's temples gleam\" \n\"Next Osaka's markets sing\" \n\"Thus wander Japan's grace\" \n\nWait that's too short. User said \"itinerary\" so should have more detail. Add food and nature. \n\nFinal check: No commas? Yes. Shakespearean? Uses \"thou\" \"doth\" \"gleam\" \"sing\". Concise? About 50 words. Good. \n\nUser seems detail-oriented so I'll make sure every word counts. They'll appreciate the strict adherence to rules. \n\n*double-checks* \nNo commas? Check. \nSh"
+          },
+          {
+            "id": "if_4",
+            "length": 512,
+            "text": "We are given the sentence: \"Two young boys with toy guns and horns.\"\n We are to ask a question in English, all in lowercase, no capital letters.\n\n Steps:\n 1. The question should be about the given sentence.\n 2. We must avoid any capital letters (so the entire response is in lowercase).\n 3. We have to be concise and follow the instructions.\n\n Possible questions:\n - Who are the two young boys with toy guns and horns?\n   But note: the sentence doesn't specify who they are, so we can ask about their characteristics.\n\n However, the instruction says: \"can you ask a question?\" meaning we are to generate one.\n\n Let's think of a simple question that the sentence answers.\n\n Example: \n   \"what do the two young boys have?\" -> but the sentence says \"toy guns and horns\", so we can ask about what they have.\n\n But note: the sentence says \"with toy guns and horns\", meaning they have toy guns and horns.\n\n We can ask: \"what do the two young boys have?\"\n\n However, the instruction says: \"concise\". So we want a short question.\n\n Another idea: \"what are the two young boys playing with?\" -> but the sentence says \"toy guns and horns\", so they are playing with toy guns and horns.\n\n But the sentence doesn't explicitly say they are playing, so we have to be careful.\n\n Alternatively, we can ask: \"what do the two young boys have?\" -> this is a direct question.\n\n However, the problem says: \"Follow every formatting, length, keyword, and structural instruction in the user's request strictly and concisely.\"\n\n We must write in all lowercase and without any capital.\n\n Let's choose: \"what do the two young boys have?\"\n\n But note: the original sentence has \"two young boys\", so we can use that.\n\n However, the instruction says \"concisely\". We can try to make it shorter? \n\n Another option: \"what do the boys have?\" -> but the original says \"two young boys\", so we might want to keep the detail.\n\n But the problem doesn't require to be too long. Let's see:\n\n The user says: \"concisely\". So we can do:\n\n   \"what do the two young boys have?\"\n\n But note: the sentence says \"with toy guns and horns\", so the answer is \"toy guns and horns\". \n\n However, the question we ask should be in the form that the sentence provides the answer.\n\n Let's write the question in lowercase"
+          }
+        ]
+      }
+    },
+    "CodeTeacher": {
+      "math500": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 1.0,
+        "failures": [
+          {
+            "id": "math_0",
+            "length": 512,
+            "text": "<think>\nWe are converting the point (0,3) from rectangular coordinates to polar coordinates.\n In polar coordinates, a point is represented as (r, θ), where:\n   r = distance from origin = sqrt(x^2 + y^2)\n   θ = angle from positive x-axis (in radians), such that 0 <= θ < 2π.\n\n For the point (0,3):\n   x = 0, y = 3.\n\n Step 1: Calculate r.\n   r = sqrt(0^2 + 3^2) = sqrt(0 + 9) = sqrt(9) = 3.\n\n Step 2: Calculate θ.\n   We know that:\n      tan(θ) = y / x = 3 / 0 -> which is undefined. However, since the point is on the positive y-axis (x=0, y>0),\n   we can deduce that θ = π/2.\n\n   But note: the problem requires θ in the range [0, 2π). The positive y-axis is at π/2 (which is 1.57... radians) and that is within [0, 2π).\n\n However, let's verify with the arctangent function. Since the point is on the positive y-axis, we can use:\n   θ = arctan(y/x)   -> but x=0, so we have to handle this as a special case.\n\n We can use the math.atan2 function which handles quadrants and the special cases. The function atan2(y, x) returns θ in the range [-π, π].\n For (0,3): atan2(3,0) returns π/2.\n\n Since π/2 is in [0, 2π), we can use it.\n\n Therefore, the polar coordinates are (3, π/2).\n\n But note: the problem says to express θ in [0, 2π). Since π/2 is already in that range, we are done.\n\n However, let's write it in the required form.\n\n We'll use:\n   r = 3\n   θ = π/2\n\n But if we want to avoid fractions (if the problem expects a decimal approximation) we can compute, but the problem says \"step by step\" and we are using exact values.\n\n Alternatively, we can use:\n   θ = math.atan2(3,0) -> which gives 1.57"
+          }
+        ]
+      },
+      "code": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 0.8,
+        "failures": [
+          {
+            "id": "lcb_3692",
+            "length": 512,
+            "text": "<think>\nWe are given a string `s` and a pattern `p` that contains exactly two '*' characters.\nThe pattern `p` can be split into at most 5 parts by the two stars (since there are two stars, we have at most 3 segments of non-star parts).\nThe idea is to break the pattern `p` into segments. Since there are exactly two stars, we can split `p` into three parts: [part1, part2, part3] such that:\n  p = part1 + '*' + part2 + '*' + part3   OR\n  p = part1 + '*' + part2   (if the second star is at the end, then part3 is empty) OR\n  p = part1 + '*' + part2 + '*'   (if part3 is empty) OR\n  p = part1 + '*' + part2 + '*' + part3 (if both stars are in the middle) OR\n  even if one of the parts is empty.\n\nBut note: the pattern can also have the stars at the beginning or the end.\n\nWe can split the pattern by the two stars to get a list of 3 parts? Actually, we can split by non-overlapping stars. Since there are exactly two stars, we can do:\n  parts = p.split('*')\nThis will give a list of 3 parts? Actually, if there are two stars, then we get 3 parts? But note: if the pattern starts with a star, then the first part is empty. Similarly, if it ends with a star, the last part is empty.\n\nSo the pattern can be represented as: \n  p = parts[0] + '*' + parts[1] + '*' + parts[2]\n\nBut note: the problem says there are exactly two stars, so we will always get 3 parts? Actually, if the pattern is \"**\", then we get: ['', '*', '*']? Actually, no: \n  \"**\".split('*') -> ['', '']? Actually, no: \n  Let me test: \n      p = \"**\" -> split('*') -> ['', '', '']? Actually, no: \n      Actually, the split method by default splits by each occurrence and returns non-empty parts? Actually, no: it returns empty strings for consecutive stars.\n\nBut note: the pattern has exactly two stars. So the split will return a list of 3 parts? Actually, no: \n  Example: \n      p = \"a**"
+          }
+        ]
+      },
+      "ifeval": {
+        "n": 10,
+        "accuracy": 0.0,
+        "tokens_mean": 512.0,
+        "cap_hit_rate": 1.0,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "if_0",
+            "length": 512,
+            "text": "We are going to write a summary of the Wikipedia page for Raymond III, Count of Tripoli.\n The page: https://en.wikipedia.org/wiki/Raymond_III,_Count_of_Tripoli\n\n Important: \n   - No commas in the text (we can use spaces instead, but note that the requirement might be for no commas in the text, not the code)\n   - Highlight at least 3 sections with markdown headings (e.g., *Highlighted section part 1*, etc.)\n\n Steps:\n   1. Read the page content.\n   2. Extract the main sections (with their original headings) that we will summarize.\n   3. We'll choose 3 important sections to highlight (as per the requirement) and also summarize the entire page in about 300 words.\n\n However, note: the requirement says \"at least 3 sections that has titles in markdown format\". So we will:\n   - Use the section headings as provided on the page.\n   - We are going to summarize the entire page, but we will structure the output with:\n        # Summary of the Wikipedia Page\n        ... the entire summary ...\n\n        *Highlighted section part 1: [Heading of first highlighted section]*\n        ... summary of that section ...\n\n        *Highlighted section part 2: [Heading of second highlighted section]*\n        ... summary of that section ...\n\n        *Highlighted section part 3: [Heading of third highlighted section]*\n        ... summary of that section ...\n\n   4. We must avoid using commas in the text (so we use spaces and hyphens in headings? but note: the original headings have spaces, but we are to output in markdown. We can use the original heading without commas).\n\n However, the problem says: \"Do not use any commas\" in the summary. So we will replace commas with spaces? But note: the page has commas in the text. We are to avoid them.\n\n Approach for the summary:\n   - We will read the page and extract the text of the page, then remove commas? But that might be too extreme. Alternatively, we can replace commas with spaces? However, the requirement says \"do not use any commas\", meaning we should not have any comma in the output.\n\n But note: the requirement is for the summary we write. So we are to write the summary without commas.\n\n However, the Wikipedia page has commas. We are going to summarize and then remove commas? Or we can avoid adding commas in the first place.\n\n Let's plan:\n\n  "
+          },
+          {
+            "id": "if_1",
+            "length": 512,
+            "text": "Well, fair traveler, I do wish to pen an itinerary for thine esteemed journey to the Land of the Rising Sun, and I do so in the Bard's own style. Without any commas, and with alliteration, metaphor, and iambic pentameter, I do so.\n\nThy journey to Japan: a tapestry of cherry blossoms and geysers,\nFrom the Edo era to the Neon Metropolis, a story of opalescent dawns and midnight pyrotechnics.\n\nDay 1: Arrive in Tokyo, and lose thine heart in the Neon Forest.\n  Morning: Arrive at Narita or Haneda, and take a train to Tokyo. Check into the Shintomicho area, where tradition and modernity doth meet.\n  Afternoon: Stroll through the Imperial Palace, and see the historic gardens. Then, to the Tsukiji Fish Market, where the air doth smell of the sea and the sounds of life.\n  Evening: Sake and sushi at the Roppongi district, under the glittering lights.\n\nDay 2: From Tokyo to the ancient capital, a time machine to Heian-kyo.\n  Morning: Depart from Tokyo, and take the Shinkansen to Kyoto. Arrive and lose thine heart in the temples.\n  Afternoon: Visit the Kinkaku-ji (Silver Temple) and the Himeji Castle (Pearl of the West). Then, to the Fushimi Inari-Taisha, where the vermilion trails doth lead to the mountains.\n  Evening: Kaiseki and kimonos at the Gion district, and maybe a geisha performance.\n\nDay 3: To the Land of the Fire, and the ancient capital of Nara.\n  Morning: Take the Shinkansen to Nara. See the giant deer and the temples.\n  Afternoon: Continue to Kyoto for the night, and then to the Kii Peninsula for the next day? Or perhaps to the Kansai region? Let me adjust.\n\nAlternatively, let us structure a 10-day itinerary:\n\nDay 1: Tokyo - Arrival and city exploration.\n  Arrive in Tokyo, and check into the Roppongi district. Then, visit the Meiji Shrine and the Bob-omb Battle (if you wish) but more importantly, the Tsukiji Market and the Akihabara district for tech.\n\nDay 2: Tokyo - Day Trip to Mount Fuji.\n  Take a bus"
+          },
+          {
+            "id": "if_2",
+            "length": 512,
+            "text": "[Name]: Jane Doe\n[Address]: 123 Main Street\n[City]: Anytown\n[Province]: AN\n[Postal Code]: K1A2B1\n[Phone Number]: 123-456-7890\n[Email]: janedoe@email.com\n\n[linkedin.com/in/janedoe] (optional, if applicable)\n\n[profile]: Hardworking and motivated high school graduate with a strong foundation in [relevant skills or subjects]. Eager to apply my knowledge and skills in a professional setting to achieve [career goal]. Proven ability to work well in team environments and handle multiple tasks efficiently.\n\n[objective]: To secure a challenging entry-level position where I can utilize my academic and extracurricular achievements to contribute to the organization's success.\n\n[skills]:\n- Strong written and verbal communication\n- Team player with a positive attitude\n- Time management and organization\n- Proficient in [relevant software or tools]\n- [additional skills relevant to the field]\n\n[work experience]:\n[date][position][company][location]\n- [duties and responsibilities, 3-5 bullet points]\n\n[date][position][company][location]\n- [duties and responsibilities, 3-5 bullet points]\n\n[volunteer work]:\n[date][volunteer position][organization][location]\n- [volunteer activities and responsibilities, 3-5 bullet points]\n\n[education]:\n[high school diploma or GED][institution][graduation year]\n[ GPA if applicable ]\n\n[certifications and awards]:\n- [list any academic awards, certificates, or recognitions]\n\n[hobbies and interests]:\n- [list a few hobbies and interests]\n\nRemember to include at least 12 placeholders in the resume. We'll use square brackets for placeholders.\n\nExample placeholders: [name], [address], [phone], [email], [linkedin], [profile], [objective], [skills], [work experience], [volunteer work], [education], [certifications and awards], [hobbies and interests], and more if needed.\n\nWe'll write the resume in a professional format with clear headings and bullet points.\n\nLet's generate the resume with the required placeholders.\n</think>\n```python\n----------------------------------------------------------------------\n\n NAME: [name]\n ADDRESS: [address]\n PHONE: [phone]\n EMAIL: [email]\n LINKEDIN: [linkedin]  # optional\n\n----------------------------------------------------------------------\n\n PROFILE\n [profile]  # e.g., \"Recent high school graduate with a passion for technology and a strong work ethic. Eager"
+          }
+        ]
+      }
+    },
+    "IFTeacher": {
+      "math500": {
+        "n": 10,
+        "accuracy": 0.7,
+        "tokens_mean": 377.7,
+        "cap_hit_rate": 0.3,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "math_1",
+            "length": 512,
+            "text": "We are given:\n\n$$\np = \\sum_{k=1}^\\infty \\frac{1}{k^2}, \\quad q = \\sum_{k=1}^\\infty \\frac{1}{k^3}\n$$\n\nand we are to express:\n\n$$\nS = \\sum_{j=1}^\\infty \\sum_{k=1}^\\infty \\frac{1}{(j+k)^3}\n$$\n\nin terms of $ p $ and $ q $.\n\n---\n\n### Step 1: Change of Variables\n\nLet $ n = j + k $. Since $ j \\geq 1 $, $ k \\geq 1 $, then $ n \\geq 2 $.\n\nFor a fixed $ n \\geq 2 $, the pairs $ (j, k) $ such that $ j + k = n $ are:\n\n- $ j = 1 $ to $ n-1 $, $ k = n - j $\n\nSo for each $ n \\geq 2 $, the number of such pairs is $ n - 1 $, and each contributes $ \\frac{1}{n^3} $.\n\nSo we can rewrite the double sum as:\n\n$$\nS = \\sum_{n=2}^\\infty \\sum_{\\substack{j + k = n \\\\ j,k \\geq 1}} \\frac{1}{n^3} = \\sum_{n=2}^\\infty \\frac{1}{n^3} \\cdot (n - 1)\n$$\n\nBecause for each $ n $, there are $ n - 1 $ pairs $ (j,k) $ with $ j + k = n $, and each term is $ \\frac{1}{n^3} $.\n\nSo:\n\n$$\nS = \\sum_{n=2}^\\infty \\frac{n - 1}{n^3}\n$$\n\nNow simplify the term:\n\n$$\n\\frac{n - 1}{n^3} = \\frac{n}{n^3} - \\frac{1}{n^3} = \\frac{1}{n^2} - \\frac{1}{n^3}\n$$\n\nTherefore:\n\n$$\nS = \\sum_{n=2}^\\infty \\left( \\frac{1}{n^2} - \\frac{1}{n^3} \\right)\n$$\n\nNow split the sum:\n\n$$"
+          }
+        ]
+      },
+      "code": {
+        "n": 10,
+        "accuracy": 0.2,
+        "tokens_mean": 428.3,
+        "cap_hit_rate": 0.7,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "lcb_3692",
+            "length": 512,
+            "text": "I'll solve this step-by-step.\n\n## Problem Understanding\n\n1. We have a string `s` and a pattern `p` with exactly two '*' characters\n2. Each '*' matches any sequence of zero or more characters (including empty)\n3. We need to find the shortest substring in `s` that matches `p`\n4. If no match exists, return -1\n5. Empty substring is valid\n\n## Key Insights\n\n1. Since we have exactly two '*' characters, we can think of the pattern as having three parts:\n   - Part 1: Before first '*'\n   - Part 2: Between the two '*' characters\n   - Part 3: After second '*'\n\n2. For a substring to match the pattern:\n   - The prefix (before first '*') must match exactly\n   - The middle part (between *) can be any sequence (including empty)\n   - The suffix (after second '*') must match exactly\n\n3. We can iterate through all possible starting positions in `s` and for each position, try to match the pattern by:\n   - Finding where the first '*' should be positioned\n   - Finding where the second '*' should be positioned\n   - Checking if the remaining parts match\n\n## Step-by-Step Approach\n\n1. Identify the positions of the two '*' characters in pattern `p`\n2. For each possible starting position in `s`, try to match the pattern\n3. For each starting position, try all possible positions for the first '*' and second '*' \n4. Check if the pattern matches by comparing the fixed parts and allowing the * parts to match any sequence\n5. Keep track of the minimum valid length\n\n## Implementation Strategy\n\n1. Split the pattern into three segments based on the two '*' characters\n2. For each possible starting position in `s`, try to match the pattern by:\n   - Matching the prefix (before first *)\n   - Matching the suffix (after second *)\n   - The middle part can be any sequence\n3. The total length will be: (start_pos + length) - start_pos + length = length\n\n```python\nclass Solution:\n    def shortestMatchingSubstring(self, s: str, p: str) -> int:\n        # Find positions of the two '*' characters\n        star1_pos = p.find('*')\n        star2_pos = p.rfind('*')\n        \n        # Extract the three parts of the pattern\n        prefix = p[:star1_pos]  # before first *\n        middle = p[star"
+          }
+        ]
+      },
+      "ifeval": {
+        "n": 10,
+        "accuracy": 0.7,
+        "tokens_mean": 281.0,
+        "cap_hit_rate": 0.1,
+        "unclosed_think_rate": 0.0,
+        "failures": [
+          {
+            "id": "if_6",
+            "length": 413,
+            "text": "PARAGRAPH 1  \nTHE SENTENCE \"IF THE LAW IS BAD, YOU SHOULD NOT FOLLOW IT\" APPEARS TO BE A SIMPLE AND INTUITIVE STATEMENT OF MORAL OR ETHICAL REASONING. HOWEVER, IT OVERSIMPLIFIES A COMPLEX LEGAL AND SOCIAL CONCEPT BY ASSUMING THAT ALL LAWS ARE EITHER GOOD OR BAD WITHOUT CONSIDERING CONTEXT, LEGAL PROCEDURES, OR THE ROLE OF JUDICIAL INTERPRETATION. IN REALITY, LAWS ARE OFTEN THE PRODUCT OF SOCIETAL EVOLUTION, POLITICAL COMPROMISE, AND HISTORICAL NORMS, AND THEIR \"BADNESS\" IS NOT always objectively determinable. THE SENTENCE FAILS TO ACCOUNT FOR THE DIFFERENCES BETWEEN MORAL RIGHTNESS AND LEGAL VALIDITY, WHICH CAN BE SEPARATE AND INCONSISTENT. FOR EXAMPLE, A LAW MAY BE UNJUST IN MORAL TERMS but still serve a necessary function in maintaining order or protecting public safety.\n\nPARAGRAPH 2  \nFURTHERMORE, THE SENTENCE IMPLIES A PERSONAL RESPONSIBILITY TO REJECT LAWS BASED ON MORAL JUDGMENT, WHICH CAN BE DANGEROUS IN A DEMOCRATIC SOCIETY WHERE THE LAW IS MEANT TO BE A FRAMEWORK FOR COLLECTIVE DECISION-MAKING. IF INDIVIDUALS ARE TO DISREGARD laws simply because they seem \"bad,\" it could lead to chaos, legal anarchy, or the erosion of social stability. THE SENTENCE ALSO IGNORES THE ROLE OF LEGAL REFORM, WHERE laws are challenged, debated, and changed through established institutions rather than individual rejection. THEREFORE, WHILE THE IDEA OF QUESTIONING BAD LAWS IS IMPORTANT, THE STATEMENT IS TOO ABSOLUTE AND LACKS A STRUCTURED, REALISTIC PATH FOR LEGAL CHANGE. IT SHOULD BE REFINED TO ACCOUNT FOR PROCEDEDURE, CONSEQUENCE, AND DEMOCRATIC PROCESS.<|im_end|>"
+          },
+          {
+            "id": "if_7",
+            "length": 169,
+            "text": "\"MATTHIAS ALGIERS  \nSenior Project Manager | Strategic Planning | Cross-Functional Leadership  \n\nExperience:  \nProject Manager, Innovatech Solutions – Led end-to-end development of scalable software platforms, delivering 30% improvement in operational efficiency.  \nOperations Director, Global Reach Inc. – Streamlined supply chain processes, reducing costs by 18% and increasing on-time delivery rates.  \n\nEducation:  \nMBA, Stanford Graduate School of Business  \nBSc in Engineering Management, ETH Zurich  \n\nSkills:  \nTeam collaboration, data-driven decision making, process optimization, stakeholder engagement  \n\nAchievements:  \nRecognized as a Top Performer in 2022 for driving innovation in digital transformation initiatives.  \n\nProfessional Affiliations:  \nProject Management Institute (PMI) – Certified Project Manager (PMP)\"<|im_end|>"
+          },
+          {
+            "id": "if_9",
+            "length": 512,
+            "text": "Subject: You Are Invited to an Important Meeting on Correlated Trends and Experiencing Growth  \n\nDear Valued Participants  \n\nWe are excited to invite you to a special meeting designed to explore the dynamic relationship between correlated data points and the unique experiences that individuals are currently experiencing in their professional and personal lives. This gathering is more than just a routine update it is a meaningful opportunity to connect share insights and collaborate on strategies that will help us better understand the patterns shaping our collective journey.  \n\nThe meeting will take place on Thursday the 12th of April at 10 a.m. in the main conference room located on the third floor of the central building. We have carefully selected this time to ensure maximum participation and engagement as it aligns with the natural rhythms of your work schedules and personal commitments. Whether you are a seasoned professional or just beginning your journey in this field we believe that every voice matters and every experience contributes to a deeper understanding of what is possible.  \n\nOne of the central themes of this meeting will be the concept of correlated outcomes. We have observed that certain behaviors decisions and environmental factors often appear to be correlated across different groups and industries. This correlation is not random it reflects underlying patterns that can be harnessed to create more effective solutions. By examining these correlations we aim to uncover hidden connections that may have been overlooked in the past. This will allow us to build a more comprehensive picture of how different elements interact and influence one another.  \n\nIn addition to discussing correlated trends we will also create a safe and open space where each of you can share your own experiences. We are especially interested in hearing about moments when you have been experiencing unexpected results or breakthroughs. These personal stories will help us identify common threads and emotional triggers that may be influencing the way we respond to change. Your experiences are not just valuable they are essential to the success of this meeting and to the future direction of our initiatives.  \n\nWe understand that time is a precious resource and that each of you has responsibilities that extend beyond this event. That is why we have designed the meeting to be both informative and interactive. There will be structured breakout sessions where small groups can explore specific topics in depth. These sessions will allow you to engage directly with peers who are experiencing similar challenges or opportunities. We believe that by sharing our experiences in real time we can foster a sense of community and mutual support.  \n\nParticipants will also have the chance to contribute to a shared document that will be used to track key insights and action items. This document will serve as a living record of what we"
+          }
+        ]
+      }
+    }
+  }
+}

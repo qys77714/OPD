@@ -427,6 +427,8 @@ class OPDExperimentTrainer:
                 teacher_lp_np, beh_lp_np, mask_np, gamma=algo.discount_gamma
             )
 
+        adv_np = np.clip(adv_np, -algo.token_advantage_clip, algo.token_advantage_clip)
+
         # --- Apply TIP (Token-Importance-Aware OPD) Mask if configured ---
         active_mask_np = compute_tip_importance_mask_np(
             importance_scores=np.abs(teacher_lp_np - beh_lp_np),
@@ -478,17 +480,23 @@ class OPDExperimentTrainer:
             capability_aware_scaling=algo.capability_aware_scaling,
             min_domain_scale=algo.min_domain_scale,
         )
+        mult_np = np.clip(mult_np, 0.0, algo.max_sample_weight)
         sample_weights = torch.tensor(mult_np, dtype=torch.float32, device=self.device)
         advantages_tensor = torch.tensor(adv_np, dtype=torch.float32, device=self.device)
+        global_denom = (
+            active_mask_tensor * sample_weights.view(-1, 1)
+        ).sum().detach().clamp_min(1e-8)
 
         # --- Inner Optimization Loop (supports multi-epoch reuse & Open-MOPD Reward Refresh) ---
         mb = max(self.cfg.train.micro_batch_size, 1)
-        n_chunks = math.ceil(bsz / mb)
         inner_epochs = max(algo.inner_ppo_epochs, 1)
 
         last_loss_metrics: Dict[str, float] = {}
         for inner_ep in range(inner_epochs):
             self.optimizer.zero_grad(set_to_none=True)
+            epoch_loss_sums: Dict[str, float] = {}
+            epoch_policy_sums: Dict[str, float] = {}
+            epoch_active_tokens = 0.0
             for start in range(0, bsz, mb):
                 end = min(start + mb, bsz)
                 if algo.name == "opd_logit_kl":
@@ -506,6 +514,7 @@ class OPDExperimentTrainer:
                         jsd_beta=algo.jsd_beta,
                         temperature=algo.distill_temperature,
                         sample_weights=sample_weights[start:end],
+                        global_denom=global_denom,
                     )
                 else:
                     fwd = forward_response_logprobs(
@@ -525,7 +534,11 @@ class OPDExperimentTrainer:
                         and teacher_lp_tensor is not None
                         and algo.discount_gamma == 0.0
                     ):
-                        sub_adv = (teacher_lp_tensor[start:end] - cur_lp.detach()) * active_mask_tensor[start:end]
+                        sub_adv = (
+                            (teacher_lp_tensor[start:end] - cur_lp.detach())
+                            .clamp(-algo.token_advantage_clip, algo.token_advantage_clip)
+                            * active_mask_tensor[start:end]
+                        )
 
                     loss, l_metrics = compute_clipped_policy_gradient_loss(
                         current_logprobs=cur_lp,
@@ -537,10 +550,19 @@ class OPDExperimentTrainer:
                         sample_weights=sample_weights[start:end],
                         ref_logprobs=ref_lp_tensor[start:end] if ref_lp_tensor is not None else None,
                         kl_anchor_coef=algo.kl_anchor_coef,
+                        global_denom=global_denom,
                     )
 
-                (loss / n_chunks).backward()
-                last_loss_metrics = l_metrics
+                loss.backward()
+                active_tokens = float(active_mask_tensor[start:end].sum().item())
+                epoch_active_tokens += active_tokens
+                for key, value in l_metrics.items():
+                    if key.startswith("loss/"):
+                        epoch_loss_sums[key] = epoch_loss_sums.get(key, 0.0) + value
+                    else:
+                        epoch_policy_sums[key] = (
+                            epoch_policy_sums.get(key, 0.0) + value * active_tokens
+                        )
 
                 if inner_ep == inner_epochs - 1 and start == 0:
                     step_metrics.update(
@@ -551,6 +573,11 @@ class OPDExperimentTrainer:
                         )
                     )
 
+            last_loss_metrics = dict(epoch_loss_sums)
+            if epoch_active_tokens > 0.0:
+                last_loss_metrics.update(
+                    {key: value / epoch_active_tokens for key, value in epoch_policy_sums.items()}
+                )
             torch.nn.utils.clip_grad_norm_(self.student.parameters(), self.cfg.train.max_grad_norm)
             self.optimizer.step()
             self.lr_scheduler.step()

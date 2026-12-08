@@ -74,6 +74,7 @@ def compute_clipped_policy_gradient_loss(
     sample_weights: Optional["torch.Tensor"] = None,
     ref_logprobs: Optional["torch.Tensor"] = None,
     kl_anchor_coef: float = 0.0,
+    global_denom: Optional["torch.Tensor"] = None,
 ) -> Tuple["torch.Tensor", Dict[str, float]]:
     """
     Unified Clipped Surrogate Objective (PPO / GRPO / DAPO Clip-Higher) used across:
@@ -92,7 +93,7 @@ def compute_clipped_policy_gradient_loss(
     mask = loss_mask.float()
     weights = sample_weights.float() if sample_weights is not None else torch.ones_like(mask)
     eff_mask = mask * weights
-    denom = eff_mask.sum().clamp_min(1.0)
+    denom = (global_denom if global_denom is not None else eff_mask.sum()).clamp_min(1e-8)
 
     log_ratio = (current_logprobs - behavior_logprobs.detach()).clamp(-20.0, 20.0)
     ratio = torch.exp(log_ratio)
@@ -139,6 +140,7 @@ def compute_logit_distillation_loss(
     jsd_beta: float = 0.5,
     temperature: float = 1.0,
     sample_weights: Optional["torch.Tensor"] = None,
+    global_denom: Optional["torch.Tensor"] = None,
 ) -> Tuple["torch.Tensor", Dict[str, float]]:
     """
     Direct Differentiable Token-Distribution OPD (`opd_logit_kl` / Qwen3 / GKD):
@@ -157,7 +159,7 @@ def compute_logit_distillation_loss(
     mask = loss_mask.float()
     weights = sample_weights.float() if sample_weights is not None else torch.ones_like(mask)
     eff_mask = mask * weights
-    denom = eff_mask.sum().clamp_min(1.0)
+    denom = (global_denom if global_denom is not None else eff_mask.sum()).clamp_min(1e-8)
 
     s_topk_chunks = []
     inv_temp = 1.0 / max(temperature, 1e-5)

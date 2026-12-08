@@ -214,6 +214,7 @@ def forward_chunked_logit_distillation_loss(
     jsd_beta: float = 0.5,
     temperature: float = 1.0,
     sample_weights: Optional["torch.Tensor"] = None,
+    global_denom: Optional["torch.Tensor"] = None,
     chunk_size: int = 128,
 ) -> Tuple["torch.Tensor", Dict[str, float]]:
     """
@@ -232,7 +233,7 @@ def forward_chunked_logit_distillation_loss(
     mask = loss_mask.float()
     weights = sample_weights.float() if sample_weights is not None else torch.ones_like(mask)
     eff_mask = mask * weights
-    denom = eff_mask.sum().clamp_min(1.0)
+    denom = (global_denom if global_denom is not None else eff_mask.sum()).clamp_min(1e-8)
 
     backbone, lm_head = _unwrap_backbone_and_lm_head(model)
     assert backbone is not None and lm_head is not None, "Chunked logit KL requires CausalLM with .model and .lm_head"

@@ -101,6 +101,8 @@ class AlgorithmConfig:
     ppo_clip_high: float = 0.28  # DAPO Clip-Higher upper bound to prevent entropy collapse
     inner_ppo_epochs: int = 1  # > 1 enables multi-minibatch reuse (tests staleness vs refresh)
     kl_anchor_coef: float = 0.0  # Optional KL penalty toward initial student reference
+    token_advantage_clip: float = 5.0  # Bound token-level OPD rewards before the policy update
+    max_sample_weight: float = 10.0  # Bound the product of domain reweighting factors
 
     # --- Hybrid RLVR + OPD settings ---
     rlvr_weight: float = 1.0
@@ -142,6 +144,10 @@ class AlgorithmConfig:
             raise ValueError(
                 f"on_policy_fraction must be in [0, 1], got {self.on_policy_fraction}"
             )
+        if self.token_advantage_clip <= 0.0:
+            raise ValueError("token_advantage_clip must be positive")
+        if self.max_sample_weight <= 0.0:
+            raise ValueError("max_sample_weight must be positive")
 
 
 @dataclass

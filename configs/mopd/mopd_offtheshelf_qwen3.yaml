@@ -1,12 +1,8 @@
-# 2x RTX 4090 (24GB) High-Throughput Mode: All 3 Specialists Resident on cuda:1!
-# ------------------------------------------------------------------------------
-# GPU 0 (24GB): Student `Qwen/Qwen3-4B` with LoRA (r=64, alpha=128) + chunked lm_head
-# GPU 1 (24GB): All 3 Specialists PERMANENTLY RESIDENT on `cuda:1` (~15.5 GiB total,
-#               leaving ~8.0 GiB headroom, ZERO MatMul8bitLt cast overhead!):
-#   - Math Teacher: `Qwen/Qwen3-4B-Thinking-2507` (native bf16, ~7.5 GiB — 100% lossless!)
-#   - Code Teacher: `IIGroup/X-Coder-RL-Qwen3-8B` (4bit NF4 bf16-compute, ~5.2 GiB)
-#   - IF Teacher:   `Qwen/Qwen3-4B-Instruct-2507` (4bit NF4 bf16-compute, ~2.8 GiB)
-# ------------------------------------------------------------------------------
+# Two RTX 4090 GPUs: student on cuda:0, three specialist teachers on cuda:1.
+# Student: Qwen3-4B with LoRA (r=64, alpha=128) and chunked lm_head.
+# Teachers: Thinking-2507 in bf16; X-Coder-8B and Instruct-2507 in 8-bit.
+# The 8-bit setting reduces measured token-logprob error relative to NF4.
+# Check combined resident memory and scoring headroom for the chosen batch lengths.
 model:
   student_model_name_or_path: "Qwen/Qwen3-4B"
   dtype: "bfloat16"
@@ -26,13 +22,13 @@ model:
       model_name_or_path: "IIGroup/X-Coder-RL-Qwen3-8B"
       backend: "local_hf"
       device: "cuda:1"
-      quantization: "4bit"
+      quantization: "8bit"
       enable_thinking: true
     if:
       model_name_or_path: "Qwen/Qwen3-4B-Instruct-2507"
       backend: "local_hf"
       device: "cuda:1"
-      quantization: "4bit"
+      quantization: "8bit"
       enable_thinking: false
 
 data:
@@ -64,7 +60,7 @@ algorithm:
 train:
   experiment_name: "mopd_2x4090_open_mopd"
   output_dir: "outputs/mopd_2x4090_open_mopd"
-  learning_rate: 2.0e-5
+  learning_rate: 5.0e-6
   warmup_steps: 10
   total_steps: 100
   micro_batch_size: 2

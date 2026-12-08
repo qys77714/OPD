@@ -1,0 +1,83 @@
+{
+  "math": {
+    "id": "math_2194",
+    "response_len": 128,
+    "sample_text": "<think>\nOkay, so I need to find all positive integers n such that n² + 59n + 881 is a perfect square. Then, compute the product of those n's. Hmm, let me think about how to approach this.\n\nFirst, the expression given is a quadratic in n. Let me denote it as:\n\nn² + 59n + 881 = k², where k is some positive integer.\n\nSo, the problem reduces to solving this equation for positive integers n and k. My goal is to find all such n and then multiply them together.\n\nMaybe I can rearrange",
+    "stats": {
+      "aligned": {
+        "n": 128,
+        "mean": -0.6579554080963135,
+        "std": 2.684126377105713,
+        "p95": 0.0006610594573430717,
+        "p99": 0.1421702355146408,
+        "min": -26.59576416015625,
+        "max": 0.5053128004074097,
+        "abs_gt10": 0.015625
+      },
+      "old_shared_prompt": {
+        "n": 128,
+        "mean": -0.4550333023071289,
+        "std": 1.3592119216918945,
+        "p95": 0.000626159948296845,
+        "p99": 0.14067788422107697,
+        "min": -9.921157836914062,
+        "max": 0.3436037600040436,
+        "abs_gt10": 0.0
+      }
+    }
+  },
+  "code": {
+    "id": "code_2015",
+    "response_len": 128,
+    "sample_text": "<think>\nOkay, I need to solve this problem where I have to group anagrams from an array of words. Let me think about how to approach this.\n\nSo, the task is to create a class called AnagramGrouper. The constructor takes an array of strings, and the group method returns a list of lists where each sublist contains anagrams. Each word must be in exactly one group.\n\nFirst, I remember that anagrams are words that have the same letters in the same frequency. So, the key is to find a way to represent each group of anagrams uniquely. The usual approach is to sort the letters of each",
+    "stats": {
+      "aligned": {
+        "n": 128,
+        "mean": -1.1045044660568237,
+        "std": 2.9025261402130127,
+        "p95": 0.0031047342345118523,
+        "p99": 0.8623952865600586,
+        "min": -23.875200271606445,
+        "max": 1.3097513914108276,
+        "abs_gt10": 0.015625
+      },
+      "old_shared_prompt": {
+        "n": 128,
+        "mean": -1.0954145193099976,
+        "std": 2.8827688694000244,
+        "p95": 0.003096524626016617,
+        "p99": 0.8624730110168457,
+        "min": -23.875160217285156,
+        "max": 1.310194492340088,
+        "abs_gt10": 0.015625
+      }
+    }
+  },
+  "if": {
+    "id": "if_1549",
+    "response_len": 74,
+    "sample_text": "(IT) Herr Präsident, Herr Kommissar, Damen und Herren, ich stimme den von dieser wichtigen Kommunikation gesetzten Leitlinien zu, die von der Europäischen Kommission in Antwort auf den Bericht des Professors Monti vom letzten Mai vorbereitet wurden. That's all I have to say.",
+    "stats": {
+      "aligned": {
+        "n": 74,
+        "mean": -0.2977931499481201,
+        "std": 0.9392225742340088,
+        "p95": 0.007774333003908396,
+        "p99": 0.1091323271393776,
+        "min": -6.558506488800049,
+        "max": 0.12486962974071503,
+        "abs_gt10": 0.0
+      },
+      "old_shared_prompt": {
+        "n": 74,
+        "mean": -0.32404252886772156,
+        "std": 1.0394880771636963,
+        "p95": 0.006968118716031313,
+        "p99": 0.11012887209653854,
+        "min": -6.9406352043151855,
+        "max": 0.12551537156105042,
+        "abs_gt10": 0.0
+      }
+    }
+  }
+}
