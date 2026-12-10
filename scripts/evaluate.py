@@ -114,22 +114,27 @@ def main() -> None:
 
             with adapter_cfg_path.open("r", encoding="utf-8") as af:
                 base_id = resolve_model_path(json.load(af)["base_model_name_or_path"])
-            base_m = AutoModelForCausalLM.from_pretrained(base_id, torch_dtype=torch.bfloat16)
+            try:
+                base_m = AutoModelForCausalLM.from_pretrained(base_id, dtype=torch.bfloat16)
+            except TypeError:
+                base_m = AutoModelForCausalLM.from_pretrained(base_id, torch_dtype=torch.bfloat16)
             model = PeftModel.from_pretrained(base_m, path).to(device)
         else:
-            model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=torch.bfloat16).to(device)
+            try:
+                model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.bfloat16).to(device)
+            except TypeError:
+                model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=torch.bfloat16).to(device)
         model.eval()
 
         scores_by_suite: Dict[str, float] = {}
         len_by_suite: Dict[str, float] = {}
-        eval_temp = 0.6 if args.enable_thinking else 0.0
-        eval_top_p = 0.95 if args.enable_thinking else 1.0
         for s_name, items in suites.items():
             vals: List[float] = []
             lens: List[float] = []
             use_think = False if s_name in ("if", "ifeval") else args.enable_thinking
             s_temp = 0.6 if use_think else 0.0
             s_top_p = 0.95 if use_think else 1.0
+            s_max_tokens = min(args.max_new_tokens, 512) if s_name in ("if", "ifeval") else args.max_new_tokens
             for start in range(0, len(items), args.batch_size):
                 chunk = items[start : start + args.batch_size]
                 rollout = generate_on_policy_rollouts(
@@ -137,7 +142,7 @@ def main() -> None:
                     tokenizer=tok,
                     prompts=chunk,
                     group_size=1,
-                    max_new_tokens=512 if not use_think else args.max_new_tokens,
+                    max_new_tokens=s_max_tokens,
                     temperature=s_temp,
                     top_p=s_top_p,
                     enable_thinking=use_think,

@@ -1,0 +1,74 @@
+# 2x RTX 4090 (24GB) Fast Single-Teacher OPD Trial (Non-Thinking Short-Chain)
+# ------------------------------------------------------------------------------
+# Student (cuda:0): `Qwen/Qwen3-4B` (May 2025, enable_thinking=False, LoRA r=64)
+# Teacher (cuda:1): `Qwen/Qwen3-4B-Instruct-2507` (100% lossless bf16, ~7.5 GiB!)
+#
+# Why this setup is ideal for a fast, high-signal OPD trial (~30-40 mins for 100 steps):
+#   - Teacher measured scores under 2048 tokens: MATH-500 87.5% (~866 tok),
+#     KodCode 61.0% (~344 tok), IFEval 85.0% (~217 tok). Zero truncation!
+#   - Zero quantization error (both student & teacher in native bf16).
+#   - Exact per-model chat template alignment (`teacher_pool.py` strips student's empty
+#     `<think>\n\n</think>\n\n` automatically when constructing Instruct-2507 prefix).
+# ------------------------------------------------------------------------------
+model:
+  student_model_name_or_path: "Qwen/Qwen3-4B"
+  dtype: "bfloat16"
+  attn_implementation: "sdpa"
+  gradient_checkpointing: true
+  enable_thinking: false
+  use_lora: true
+  lora_r: 64
+  lora_alpha: 128
+  teachers:
+    default:
+      model_name_or_path: "Qwen/Qwen3-4B-Instruct-2507"
+      backend: "local_hf"
+      device: "cuda:1"
+      enable_thinking: false
+
+data:
+  train_path: "data/processed/train_mixed.jsonl"
+  eval_path: "data/processed/eval_mixed.jsonl"
+  domains: ["math", "code", "if"]
+  domain_weights:
+    math: 1.0
+    code: 1.0
+    if: 1.0
+  max_prompt_length: 1024
+  max_new_tokens: 1024
+  eval_max_new_tokens: 1536
+  rollout_prompts_per_step: 12
+  group_size: 1
+  max_eval_samples: 60
+
+algorithm:
+  name: "opd_pg_reverse_kl"
+  discount_gamma: 0.0
+  token_advantage_clip: 5.0
+  max_sample_weight: 4.0
+  tip_keep_ratio: 1.0
+  ppo_clip_eps: 0.20
+  ppo_clip_high: 0.28
+  inner_ppo_epochs: 1
+  teacher_reference_scores:
+    math: 0.50
+    code: 0.61
+    if: 0.83
+  base_reference_scores:
+    math: 0.25
+    code: 0.35
+    if: 0.80
+
+train:
+  experiment_name: "single_opd_reverse_kl_nonthink"
+  output_dir: "outputs/single_opd_reverse_kl_nonthink"
+  learning_rate: 5.0e-6
+  warmup_steps: 10
+  total_steps: 100
+  micro_batch_size: 2
+  temperature: 0.8
+  top_p: 0.95
+  log_every: 1
+  eval_every: 50
+  save_every: 100
+  probe_disagreement_every: 0
